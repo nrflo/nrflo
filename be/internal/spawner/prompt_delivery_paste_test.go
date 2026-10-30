@@ -240,6 +240,9 @@ func TestSanitizePromptBody(t *testing.T) {
 		"line1\nline2\tx\r":                                  "line1\nline2\tx",
 		"héllo — “quoted” 日本語 ✓":                             "héllo — “quoted” 日本語 ✓",
 		"text: \u200b Hey\ufeff\u200e\u2060\u00ad\U000E0041": "text:  Hey",
+		"Job\u3164\u3164 title\u115f\u1160\uffa0\u200d":      "Job title",
+		"a\u2800b\u034fc\ufe0f\u180bd":                       "abcd",
+		"a\u00a0b\u3000c\u2028d":                             "a b c\nd",
 	}
 	for in, want := range cases {
 		if got := sanitizePromptBody(in); got != want {

@@ -115,7 +115,7 @@ func (s *Spawner) sendNudge(ctx context.Context, proc *processInfo, req SpawnReq
 	if s.config.PTYManager != nil {
 		sess := s.config.PTYManager.Get(proc.sessionID)
 		if sess != nil {
-			if _, err := sess.Write([]byte(body + "\n")); err != nil {
+			if _, err := sess.Write([]byte(sanitizePromptBody(body) + "\n")); err != nil {
 				logger.Warn(ctx, "idle nudge: pty write error",
 					"session_id", proc.sessionID, "attempt", proc.nudgeCount+1, "error", err)
 			}

@@ -18,7 +18,7 @@ import (
 // pass-through is this engine's side of the Rule 6 seam (codex/api expand
 // instead, console_engine_codex.go/console_engine_api.go).
 func (e *claudeEngine) SendUserTurn(ctx context.Context, turn UserTurn) error {
-	text := turn.Text
+	text := sanitizePromptBody(turn.Text)
 	e.mu.Lock()
 	if e.turnActive {
 		e.mu.Unlock()
@@ -151,7 +151,7 @@ func (e *claudeEngine) resetUnackedTurn(ack chan struct{}) {
 // so the typed line is cleared (Ctrl+U) and ErrNoActiveTurn tells the
 // caller to send a normal turn instead.
 func (e *claudeEngine) SteerUserTurn(ctx context.Context, turn UserTurn) error {
-	text := turn.Text
+	text := sanitizePromptBody(turn.Text)
 	e.mu.Lock()
 	if !e.turnActive || !e.turnAcknowledged {
 		e.mu.Unlock()

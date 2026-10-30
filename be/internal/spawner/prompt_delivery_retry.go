@@ -108,18 +108,25 @@ const (
 	bracketedPasteEnd     = "\x1b[201~"
 )
 
-// sanitizePromptBody drops control characters other than \n and \t (C0, DEL,
-// C1) and all format characters (Cf: zero-width space/joiner, BOM, bidi marks,
-// soft hyphen, tag chars). Claude's TUI holds a paste containing any of these
-// unsubmitted ("Removed N invisible character · review and press Enter"), and
+// sanitizePromptBody removes what Claude's TUI scrubs from a paste: control
+// characters other than \n and \t, format characters (Cf), Default_Ignorable
+// code points (Hangul fillers U+3164/U+115F/U+1160/U+FFA0, variation
+// selectors, CGJ, ...) and U+2800; line/paragraph separators become \n and
+// non-ASCII spaces become ' '. Claude holds a paste containing any of these
+// unsubmitted ("Removed N invisible characters · review and press Enter"), and
 // retrying the identical body can never succeed. Scraped text is the usual
 // source.
 func sanitizePromptBody(body string) string {
 	return strings.Map(func(r rune) rune {
-		if r == '\n' || r == '\t' {
+		switch {
+		case r == '\n' || r == '\t' || r == ' ':
 			return r
-		}
-		if unicode.IsControl(r) || unicode.Is(unicode.Cf, r) {
+		case r == '\u2028' || r == '\u2029':
+			return '\n'
+		case unicode.Is(unicode.Zs, r):
+			return ' '
+		case r == '\u2800', unicode.IsControl(r),
+			unicode.In(r, unicode.Cf, unicode.Other_Default_Ignorable_Code_Point, unicode.Variation_Selector):
 			return -1
 		}
 		return r

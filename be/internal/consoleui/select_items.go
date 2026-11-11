@@ -24,12 +24,13 @@ type modelGroup struct {
 	modes []modelMode
 }
 
-// selectionItems builds the Last sessions branch, then profile branches, then brand →
+// selectionItems builds the Last preset leaf, the Last sessions branch, then profile branches, then brand →
 // model → mode → effort branches. Disabled engines are absent, so every
 // displayed mode is both supported by the model and currently available on
 // the server.
-func selectionItems(catalog Catalog) []list.Item {
-	items := lastSessionsItem(catalog.Sessions, time.Now())
+func selectionItems(catalog Catalog, last Selection) []list.Item {
+	items := lastPresetItem(catalog, last)
+	items = append(items, lastSessionsItem(catalog.Sessions, time.Now())...)
 	items = append(items, profileItems(catalog)...)
 	return append(items, brandItems(catalog)...)
 }

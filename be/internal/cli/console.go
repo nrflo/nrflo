@@ -6,10 +6,12 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
 	"be/internal/consoleui"
+	"be/internal/db"
 
 	"github.com/spf13/cobra"
 )
@@ -113,9 +115,13 @@ func runConsole(ctx context.Context, choose bool) error {
 			}
 			return consoleui.NewClient(consoleui.Config{BaseURL: server, Token: token, Project: projectID}).Delete(deleteCtx, sid)
 		}
-		selection, err = consoleui.Select(ctx, catalog, deleteFn)
+		presetPath := filepath.Join(db.DefaultDataDir(), "console_last_preset.json")
+		selection, err = consoleui.Select(ctx, catalog, consoleui.LoadLastPreset(presetPath), deleteFn)
 		if err != nil {
 			return err
+		}
+		if err := consoleui.SaveLastPreset(presetPath, selection); err != nil {
+			fmt.Fprintf(os.Stderr, "warning: save console preset: %v\n", err)
 		}
 	}
 	if useSocket {

@@ -35,7 +35,7 @@ func TestSelectionItemsGroupBrandModelModeEffort(t *testing.T) {
 					{ID: "sonnet-5", DisplayName: "Sonnet 5", Brand: "claude", Provider: "anthropic", MappedModel: "claude-sonnet-5", SupportedEfforts: []string{"low", "high"}},
 				}},
 		},
-	})
+	}, Selection{})
 	if len(items) != 3 {
 		t.Fatalf("root item count = %d, want Last sessions + Claude + GPT", len(items))
 	}
@@ -113,7 +113,7 @@ func TestSelectionItemsProfileBranches(t *testing.T) {
 				Models: []types.ConsoleModelOption{{ID: "sonnet-5", DisplayName: "Sonnet 5", Brand: "claude", SupportedEfforts: []string{"low"}}}},
 		},
 	}
-	items := selectionItems(catalog)
+	items := selectionItems(catalog, Selection{})
 	if len(items) != 2 {
 		t.Fatalf("root item count = %d, want profile + brand", len(items))
 	}
@@ -148,7 +148,7 @@ func TestSelectionModelPushPop(t *testing.T) {
 	items := selectionItems(Catalog{Engines: []types.ConsoleEngineOption{
 		{ID: "claude", DisplayName: "Claude", Kind: "cli", Brand: "claude", Enabled: true,
 			Models: []types.ConsoleModelOption{{ID: "sonnet-5", DisplayName: "Sonnet 5", Brand: "claude"}}},
-	}})
+	}}, Selection{})
 	model := newSelectionModelForTest(items)
 
 	brand := model.list.SelectedItem().(selectionItem)

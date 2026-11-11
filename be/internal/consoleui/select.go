@@ -56,8 +56,9 @@ type selectionModel struct {
 
 // Select runs the drill-down picker. deleteFn deletes (closes) a live chat by
 // session id; the picker calls it from a two-press `d` confirm on a resume row.
-func Select(ctx context.Context, catalog Catalog, deleteFn func(context.Context, string) error) (Selection, error) {
-	items := selectionItems(catalog)
+// last is the saved new-chat preset offered as the first root row.
+func Select(ctx context.Context, catalog Catalog, last Selection, deleteFn func(context.Context, string) error) (Selection, error) {
+	items := selectionItems(catalog, last)
 	if len(items) == 0 {
 		return Selection{}, fmt.Errorf("server reported no available console engines or sessions")
 	}

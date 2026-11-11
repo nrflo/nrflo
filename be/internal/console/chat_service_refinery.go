@@ -16,6 +16,9 @@ type RefineryLifecycle interface {
 	// Flush requests a bounded, best-effort synchronous fold of sessionID's
 	// buffered events. No-op for a session that was never Started.
 	Flush(ctx context.Context, sessionID string)
+	// ForceConsoleFold synchronously folds sessionID into its digest, bypassing the
+	// fold-start gate; works for a chat with no running sidecar.
+	ForceConsoleFold(ctx context.Context, sessionID, projectID string)
 	// Touch signals that new conversation content landed for sessionID, so a
 	// live console sidecar's next fold picks up the agent_messages delta.
 	// Non-blocking, no-op for a session that was never Started.

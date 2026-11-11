@@ -36,6 +36,9 @@ type consoleSession struct {
 // Mirrors the autonomous foldGateOpen: re-read per call so an admin edit
 // takes effect live; a read error fails closed.
 func (m *Manager) consoleFoldGateOpen(ctx context.Context, sessionID string) bool {
+	if foldForced(ctx) {
+		return true
+	}
 	left, modelID, err := repo.NewAgentSessionRepo(m.pool, m.clock).GetContextLeftAndModel(sessionID)
 	if err != nil {
 		logger.Error(ctx, "refinery: read console context_left failed", "session_id", sessionID, "error", err)

@@ -95,3 +95,26 @@ func TestChatService_RotateNow_RefusedMidTurn(t *testing.T) {
 		t.Fatalf("unknown session err = %v", err)
 	}
 }
+
+// TestChatService_RotateNow_ForcesFoldWhenDigestAbsent: with no digest yet,
+// RotateNow forces a fold that creates one and the rotation proceeds.
+func TestChatService_RotateNow_ForcesFoldWhenDigestAbsent(t *testing.T) {
+	t.Parallel()
+	mgr := &fakeRefineryLifecycle{}
+	svc, pool, _, factory := newChatTestServiceWithRefinery(t, mgr)
+	mgr.onFold = func(sid string) {
+		if _, err := repo.NewRefineryDigestRepo(pool, svc.deps.Clock).Upsert(sid, chatTestProjectID, "forced"); err != nil {
+			t.Errorf("upsert: %v", err)
+		}
+	}
+	sid, err := svc.Create("claude", "opus-4-6", "high", chatTestProjectID, "", "", false)
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	if _, err := svc.RotateNow(sid); err != nil {
+		t.Fatalf("RotateNow: %v", err)
+	}
+	if len(mgr.folded) != 1 || len(factory.engines) != 2 {
+		t.Errorf("folded=%v engines=%d, want 1 forced fold and a rotated engine", mgr.folded, len(factory.engines))
+	}
+}

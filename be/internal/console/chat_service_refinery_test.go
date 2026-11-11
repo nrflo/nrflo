@@ -28,6 +28,9 @@ type fakeRefineryLifecycle struct {
 	// test can simulate "the flush folded a digest" (e.g. upserting into
 	// refinery_digests) without a real sidecar.
 	onFlush func(sessionID string)
+	// onFold mirrors onFlush for ForceConsoleFold.
+	onFold func(sessionID string)
+	folded []string // sessionID
 }
 
 func (f *fakeRefineryLifecycle) Start(sessionID, projectID string) {
@@ -48,6 +51,15 @@ func (f *fakeRefineryLifecycle) Flush(ctx context.Context, sessionID string) {
 	f.mu.Unlock()
 	if f.onFlush != nil {
 		f.onFlush(sessionID)
+	}
+}
+
+func (f *fakeRefineryLifecycle) ForceConsoleFold(ctx context.Context, sessionID, projectID string) {
+	f.mu.Lock()
+	f.folded = append(f.folded, sessionID)
+	f.mu.Unlock()
+	if f.onFold != nil {
+		f.onFold(sessionID)
 	}
 }
 

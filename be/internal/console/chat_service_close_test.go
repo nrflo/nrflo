@@ -78,8 +78,12 @@ func TestChatService_EngineExited_DropsProactiveRestartState(t *testing.T) {
 	// exactly what drives engineExited via pumpChatEvents in production. Here
 	// we call engineExited directly — pumpChatEvents's only additional
 	// behavior on channel-close is calling this same method.
+	sess, ok := svc.get(sid)
+	if !ok {
+		t.Fatal("session not live before simulated exit")
+	}
 	eng.Stop()
-	svc.engineExited(sid)
+	svc.engineExited(sess)
 
 	fire, _ = spawner.ProactiveRestartDecision(pool, svc.deps.Clock, sid, 300000, 250000, 0, true, false)
 	if !fire {

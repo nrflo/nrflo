@@ -1,6 +1,8 @@
 package consoleui
 
 import (
+	"time"
+
 	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
@@ -9,16 +11,16 @@ import (
 // deleteKey advertises the picker's two-press-confirm delete affordance in
 // the footer; only shown (via AdditionalShortHelpKeys) when the highlighted
 // row is a resume row.
-var deleteKey = key.NewBinding(key.WithKeys("d"), key.WithHelp("d", "delete"))
+var deleteKey = key.NewBinding(key.WithKeys("d"), key.WithHelp("d", "close"))
 
 // deleteConfirmKey replaces deleteKey in the footer once a row is armed.
 var deleteConfirmKey = key.NewBinding(key.WithKeys("d"), key.WithHelp("d", "confirm · esc cancel"))
 
-// isResumeRow reports whether item is a resumable live-chat leaf — the only
-// rows deletable from the picker (brand/model/mode branches are not).
+// isResumeRow reports whether item is a live chat row — the only rows the
+// picker can close (closed rows, brand/model/mode branches cannot).
 func isResumeRow(item list.Item) bool {
 	sel, ok := item.(selectionItem)
-	return ok && sel.selection.ResumeID != ""
+	return ok && sel.selection.ResumeID != "" && sel.session != nil && sel.session.Live
 }
 
 // deleteResultMsg carries a background deleteFn call's outcome back into
@@ -44,7 +46,7 @@ func (m *selectionModel) armDelete() tea.Cmd {
 	m.deleteArmed = index
 	m.deleteOriginal = item
 	confirmItem := item
-	confirmItem.detail = "delete? d again · esc cancel"
+	confirmItem.detail = "close? d again · esc cancel"
 	return m.list.SetItem(index, confirmItem)
 }
 
@@ -85,7 +87,7 @@ func (m *selectionModel) confirmDelete() tea.Cmd {
 	}
 }
 
-// applyDeleteResult removes the deleted row on success (only when it still
+// applyDeleteResult marks the closed row closed on success (only when it still
 // matches the session id that was deleted — the list may have shifted while
 // the call was in flight) or restores the row from msg's own captured
 // snapshot and surfaces the error otherwise. It never touches the model's
@@ -98,7 +100,7 @@ func (m *selectionModel) applyDeleteResult(msg deleteResultMsg) tea.Cmd {
 		if msg.index >= 0 && msg.index < len(items) {
 			if row, ok := items[msg.index].(selectionItem); ok && row.selection.ResumeID == msg.sessionID {
 				m.list.SetItem(msg.index, msg.original)
-				return m.list.NewStatusMessage("delete failed: " + msg.err.Error())
+				return m.list.NewStatusMessage("close failed: " + msg.err.Error())
 			}
 		}
 		for i, it := range items {
@@ -107,19 +109,19 @@ func (m *selectionModel) applyDeleteResult(msg deleteResultMsg) tea.Cmd {
 				break
 			}
 		}
-		return m.list.NewStatusMessage("delete failed: " + msg.err.Error())
+		return m.list.NewStatusMessage("close failed: " + msg.err.Error())
 	}
-	if msg.index >= 0 && msg.index < len(items) {
-		if row, ok := items[msg.index].(selectionItem); ok && row.selection.ResumeID == msg.sessionID {
-			m.list.RemoveItem(msg.index)
-			return nil
-		}
+	// Success: the chat is closed, not gone — re-render its row (here and in
+	// every parent level's branch children) as closed.
+	now := time.Now()
+	for _, frame := range m.stack {
+		markSessionClosed(frame.items, msg.sessionID, now)
 	}
-	for i, it := range items {
-		if row, ok := it.(selectionItem); ok && row.selection.ResumeID == msg.sessionID {
-			m.list.RemoveItem(i)
-			return nil
-		}
+	if markSessionClosed(items, msg.sessionID, now) {
+		index := m.list.Index()
+		cmd := m.list.SetItems(items)
+		m.list.Select(index)
+		return cmd
 	}
 	return nil
 }

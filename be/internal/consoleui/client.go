@@ -192,6 +192,12 @@ func (c *Client) Delete(ctx context.Context, sessionID string) error {
 	return c.do(ctx, http.MethodPost, "/api/v1/console/chats/"+url.PathEscape(sessionID)+"/close", nil, nil)
 }
 
+// Revive restarts a closed chat's engine under its own session id (no-op
+// when live) before a remote client attaches to it.
+func (c *Client) Revive(ctx context.Context, sessionID string) error {
+	return c.do(ctx, http.MethodPost, "/api/v1/console/chats/"+url.PathEscape(sessionID)+"/revive", nil, nil)
+}
+
 func (c *Client) chatPath(suffix string) string {
 	p := "/api/v1/console/chats/" + url.PathEscape(c.session)
 	if suffix != "" {

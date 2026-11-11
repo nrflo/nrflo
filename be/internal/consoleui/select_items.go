@@ -3,6 +3,7 @@ package consoleui
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"charm.land/bubbles/v2/list"
 
@@ -23,29 +24,12 @@ type modelGroup struct {
 	modes []modelMode
 }
 
-// selectionItems builds resume leaves, then profile branches, then brand →
+// selectionItems builds the Last sessions branch, then profile branches, then brand →
 // model → mode → effort branches. Disabled engines are absent, so every
 // displayed mode is both supported by the model and currently available on
 // the server.
 func selectionItems(catalog Catalog) []list.Item {
-	items := make([]list.Item, 0, len(catalog.Sessions)+len(catalog.Profiles)+4)
-	for _, session := range catalog.Sessions {
-		model := session.Model
-		if model == "" {
-			model = "default"
-		}
-		detail := fmt.Sprintf("%s / %s", session.Engine, model)
-		if session.Profile != "" {
-			detail += " · " + session.Profile
-		}
-		if session.ContextLeft != nil {
-			detail += fmt.Sprintf(" · context %d%%", *session.ContextLeft)
-		}
-		items = append(items, selectionItem{
-			selection: Selection{ResumeID: session.SessionID},
-			title:     "Resume " + shortSessionID(session.SessionID), detail: detail,
-		})
-	}
+	items := lastSessionsItem(catalog.Sessions, time.Now())
 	items = append(items, profileItems(catalog)...)
 	return append(items, brandItems(catalog)...)
 }

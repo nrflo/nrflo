@@ -7,6 +7,8 @@ import (
 	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
+
+	"be/internal/types"
 )
 
 const selectRootTitle = "nrflo console · resume or start"
@@ -19,7 +21,8 @@ type selectionItem struct {
 	title     string
 	detail    string
 	children  []list.Item
-	crumb     string // breadcrumb segment shown in the list title while inside
+	crumb     string                      // breadcrumb segment shown in the list title while inside
+	session   *types.ConsoleSessionOption // set on Last sessions rows
 }
 
 func (i selectionItem) Title() string       { return i.title }

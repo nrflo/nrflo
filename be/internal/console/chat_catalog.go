@@ -145,19 +145,32 @@ func cliEngineForProvider(provider string) string {
 	}
 }
 
+// catalogSessionLimit bounds the Last sessions list the native console pages.
+const catalogSessionLimit = 50
+
+// catalogSessions lists the project's newest console chats, live or closed
+// (a closed one is revived on attach), with branch and last activity.
 func (s *ChatService) catalogSessions(projectID string) ([]types.ConsoleSessionOption, error) {
-	rows, err := repo.NewAgentSessionRepo(s.deps.Pool, s.deps.Clock).ListConsoleChats(projectID, 20)
+	sessionRepo := repo.NewAgentSessionRepo(s.deps.Pool, s.deps.Clock)
+	rows, err := sessionRepo.ListConsoleChats(projectID, catalogSessionLimit)
 	if err != nil {
 		return nil, fmt.Errorf("list console chats: %w", err)
 	}
+	ids := make([]string, len(rows))
+	for i, row := range rows {
+		ids[i] = row.ID
+	}
+	extras, err := sessionRepo.ConsoleChatExtrasByIDs(ids)
+	if err != nil {
+		return nil, fmt.Errorf("load console chat extras: %w", err)
+	}
 	result := make([]types.ConsoleSessionOption, 0, len(rows))
 	for _, row := range rows {
-		if !s.Live(row.ID) {
-			continue
-		}
 		item := types.ConsoleSessionOption{
 			SessionID: row.ID, Engine: row.ConsoleEngine.String, Model: row.ModelID.String,
 			Status: string(row.Status), StartedAt: row.StartedAt.String, Profile: row.ConsoleProfile,
+			Live: s.Live(row.ID), ProjectID: row.ProjectID,
+			Branch: extras[row.ID].Branch, Effort: extras[row.ID].Effort, LastActivityAt: extras[row.ID].LastActivityAt,
 		}
 		if row.ContextLeft.Valid {
 			value := int(row.ContextLeft.Int64)
@@ -169,12 +182,13 @@ func (s *ChatService) catalogSessions(projectID string) ([]types.ConsoleSessionO
 }
 
 // AttachAuthenticated returns an existing live chat's bearer to a trusted
-// local socket caller. The bearer is shared with the provider MCP bridge and
-// therefore must not be rotated.
+// local socket caller, reviving the chat first when its engine is gone. The
+// bearer is shared with the provider MCP bridge and therefore must not be
+// rotated.
 func (s *ChatService) AttachAuthenticated(sessionID, projectID string) (string, error) {
 	sess, ok := s.get(sessionID)
 	if !ok {
-		return "", ErrChatSessionNotFound
+		return s.revive(sessionID, projectID)
 	}
 	if !strings.EqualFold(sess.ProjectID(), projectID) {
 		return "", ErrChatProjectMismatch

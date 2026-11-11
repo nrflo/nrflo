@@ -37,10 +37,13 @@ func TestSelectionItemsGroupBrandModelModeEffort(t *testing.T) {
 		},
 	})
 	if len(items) != 3 {
-		t.Fatalf("root item count = %d, want resume + Claude + GPT", len(items))
+		t.Fatalf("root item count = %d, want Last sessions + Claude + GPT", len(items))
 	}
-	resume := items[0].(selectionItem)
-	if resume.selection.ResumeID != "session-1234567890" || len(resume.children) != 0 {
+	recent := items[0].(selectionItem)
+	if recent.title != lastSessionsTitle || len(recent.children) != 1 {
+		t.Fatalf("last sessions branch = %+v", recent)
+	}
+	if resume := recent.children[0].(selectionItem); resume.selection.ResumeID != "session-1234567890" || len(resume.children) != 0 {
 		t.Fatalf("resume item = %+v", resume)
 	}
 

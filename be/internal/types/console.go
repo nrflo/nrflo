@@ -82,4 +82,12 @@ type ConsoleSessionOption struct {
 	ContextLeft *int   `json:"context_left,omitempty"`
 	// Profile is the console.Profile name the row was started with ('' = none).
 	Profile string `json:"profile,omitempty"`
+	// Live: the engine is running; a closed chat is revived on attach.
+	Live      bool   `json:"live"`
+	ProjectID string `json:"project_id"`
+	// Branch is the workdir's git branch at chat start ('' = not a repo).
+	Branch string `json:"branch,omitempty"`
+	// Effort is the reasoning-effort override the chat started with ('' = default).
+	Effort         string `json:"effort,omitempty"`
+	LastActivityAt string `json:"last_activity_at,omitempty"`
 }

@@ -10,13 +10,16 @@ import (
 	"be/internal/spawner"
 )
 
-// engineExited tears the session down after its engine's event channel closed
-// (Stop, or the engine dying on its own). Idempotent: a Close-initiated exit
-// finds the session already gone from the map and does nothing, so the row is
-// never closed twice.
-func (s *ChatService) engineExited(sid string) {
+// engineExited tears sess down after its engine's event channel closed
+// (Stop, or the engine dying on its own). It only acts while sess is still
+// the registered session for its id: a Close-initiated exit finds it gone
+// (the row is never closed twice), and a late exit from a closed chat's old
+// pump must not tear down a revived session now registered under the same id.
+func (s *ChatService) engineExited(sess *chatSession) {
+	sid := sess.id
 	s.mu.Lock()
-	_, ok := s.sessions[sid]
+	current, ok := s.sessions[sid]
+	ok = ok && current == sess
 	if ok {
 		delete(s.sessions, sid)
 	}

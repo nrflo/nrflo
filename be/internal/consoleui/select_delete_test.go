@@ -3,7 +3,9 @@ package consoleui
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
+	"time"
 
 	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
@@ -22,20 +24,16 @@ func (f *fakeDelete) fn(_ context.Context, sessionID string) error {
 	return f.err
 }
 
-// twoResumeItems builds a picker item list with two resume rows followed by
-// one brand branch, so tests can assert deletion only ever touches the
-// targeted row.
+// twoResumeItems builds the Last sessions level the picker shows after
+// entering the branch: two live rows and one closed row, so tests can assert
+// a close only ever touches the targeted row.
 func twoResumeItems() []list.Item {
-	return selectionItems(Catalog{
-		Sessions: []types.ConsoleSessionOption{
-			{SessionID: "session-aaaa", Engine: "codex"},
-			{SessionID: "session-bbbb", Engine: "codex"},
-		},
-		Engines: []types.ConsoleEngineOption{
-			{ID: "claude", DisplayName: "Claude", Kind: "cli", Brand: "claude", Enabled: true,
-				Models: []types.ConsoleModelOption{{ID: "sonnet-5", DisplayName: "Sonnet 5", Brand: "claude"}}},
-		},
-	})
+	branch := lastSessionsItem([]types.ConsoleSessionOption{
+		{SessionID: "session-aaaa", Engine: "codex", Live: true},
+		{SessionID: "session-bbbb", Engine: "codex", Live: true},
+		{SessionID: "session-cccc", Engine: "codex"},
+	}, time.Now())
+	return branch[0].(selectionItem).children
 }
 
 func newDeleteTestModel(items []list.Item, del *fakeDelete) *selectionModel {
@@ -74,21 +72,21 @@ func TestDelete_ArmOnResumeRow(t *testing.T) {
 		t.Fatalf("deleteArmed = %d, want 0", model.deleteArmed)
 	}
 	row := model.list.Items()[0].(selectionItem)
-	if row.detail != "delete? d again · esc cancel" {
+	if row.detail != "close? d again · esc cancel" {
 		t.Fatalf("armed row detail = %q", row.detail)
 	}
 }
 
-func TestDelete_NoopOnNonResumeRow(t *testing.T) {
+func TestDelete_NoopOnClosedRow(t *testing.T) {
 	items := twoResumeItems()
 	model := newDeleteTestModel(items, &fakeDelete{})
-	// Index 2 is the "Claude" brand branch (0,1 are the two resume rows).
+	// Index 2 is the closed chat (0,1 are live).
 	model.list.Select(2)
 
 	model.Update(keyPress('d'))
 
 	if model.deleteArmed != -1 {
-		t.Fatalf("deleteArmed = %d, want -1 (brand row must not arm)", model.deleteArmed)
+		t.Fatalf("deleteArmed = %d, want -1 (closed row must not arm)", model.deleteArmed)
 	}
 }
 
@@ -108,10 +106,12 @@ func TestDelete_SecondPressConfirmsExactSession(t *testing.T) {
 	}
 }
 
-func TestDelete_SuccessRemovesOnlyThatRow(t *testing.T) {
+func TestDelete_SuccessMarksOnlyThatRowClosed(t *testing.T) {
 	items := twoResumeItems()
 	del := &fakeDelete{}
 	model := newDeleteTestModel(items, del)
+	parent := []list.Item{selectionItem{title: lastSessionsTitle, children: twoResumeItems()}}
+	model.stack = []levelFrame{{items: parent}}
 	model.list.Select(0)
 
 	model.Update(keyPress('d'))
@@ -119,35 +119,19 @@ func TestDelete_SuccessRemovesOnlyThatRow(t *testing.T) {
 	runDeleteResult(t, model, cmd)
 
 	remaining := model.list.Items()
-	if len(remaining) != 2 {
-		t.Fatalf("remaining item count = %d, want 2 (1 resume + 1 brand)", len(remaining))
+	if len(remaining) != 3 {
+		t.Fatalf("closed chats stay listed: count = %d, want 3", len(remaining))
 	}
-	row := remaining[0].(selectionItem)
-	if row.selection.ResumeID != "session-bbbb" {
-		t.Fatalf("surviving resume row = %+v, want session-bbbb", row.selection)
+	closed := remaining[0].(selectionItem)
+	if closed.selection.ResumeID != "session-aaaa" || isResumeRow(closed) || !strings.HasPrefix(closed.title, "○") {
+		t.Fatalf("closed row = %+v, want session-aaaa rendered closed", closed)
 	}
-}
-
-// TestDelete_RemovingLastResumeRowLeavesBrandsOnly deletes both resume rows in
-// turn and checks the picker collapses to just the brand branches.
-func TestDelete_RemovingLastResumeRowLeavesBrandsOnly(t *testing.T) {
-	items := twoResumeItems()
-	del := &fakeDelete{}
-	model := newDeleteTestModel(items, del)
-
-	for i := 0; i < 2; i++ {
-		model.list.Select(0)
-		model.Update(keyPress('d'))
-		_, cmd := model.Update(keyPress('d'))
-		runDeleteResult(t, model, cmd)
+	if !isResumeRow(remaining[1]) {
+		t.Fatalf("other live row must stay live: %+v", remaining[1])
 	}
-
-	remaining := model.list.Items()
-	if len(remaining) != 1 {
-		t.Fatalf("remaining item count = %d, want 1 (brand only)", len(remaining))
-	}
-	if _, ok := remaining[0].(selectionItem); !ok || isResumeRow(remaining[0]) {
-		t.Fatalf("surviving row = %+v, want the non-resume brand branch", remaining[0])
+	stacked := model.stack[0].items[0].(selectionItem).children[0].(selectionItem)
+	if isResumeRow(stacked) {
+		t.Fatalf("parent level still shows the row live: %+v", stacked)
 	}
 }
 

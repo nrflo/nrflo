@@ -138,6 +138,13 @@ func runConsole(ctx context.Context, choose bool) error {
 		cancel()
 		if selection.ResumeID != "" {
 			sessionID = selection.ResumeID
+			client := consoleui.NewClient(consoleui.Config{BaseURL: server, Token: token, Project: projectID})
+			reviveCtx, reviveCancel := context.WithTimeout(ctx, 30*time.Second)
+			err := client.Revive(reviveCtx, sessionID)
+			reviveCancel()
+			if err != nil {
+				return fmt.Errorf("resume console chat %q: %w", sessionID, err)
+			}
 		} else {
 			client := consoleui.NewClient(consoleui.Config{BaseURL: server, Token: token, Project: projectID})
 			createCtx, createCancel := context.WithTimeout(ctx, 30*time.Second)

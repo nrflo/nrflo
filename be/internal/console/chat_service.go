@@ -1,7 +1,6 @@
 package console
 
 import (
-	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -131,124 +130,49 @@ func (s *ChatService) create(engine, modelID, effort, projectID, systemTemplateI
 		systemTemplateID = profile.SystemTemplateID
 	}
 	yolo := consoleYolo(s.deps.Pool, s.deps.Clock)
-	spec, err := buildChatEngineSpec(s.deps.Pool, s.deps.Clock, chatSpecParams{
-		SessionID:           sessionID,
-		ProjectID:           projectID,
-		Engine:              engine,
-		ModelID:             modelID,
-		ReasoningEffort:     effort,
-		SpawnToken:          token,
-		ServerURL:           s.deps.ServerURL,
-		SystemTemplateID:    systemTemplateID,
-		Catalogue:           profile.Catalogue,
-		NativeToolPolicy:    profile.NativeToolPolicy,
-		ContextBudgetTokens: profile.ContextBudgetTokens,
-		DefaultModelID:      profile.DefaultModelID,
-		DefaultEffort:       profile.DefaultEffort,
-		Yolo:                yolo,
-	})
-	if err != nil {
-		return "", "", err
-	}
-
-	sink := &chatSink{
-		pool:      s.deps.Pool,
-		clock:     s.deps.Clock,
-		wsHub:     s.deps.WSHub,
-		errorSvc:  s.deps.ErrorSvc,
-		sessionID: sessionID,
-		projectID: projectID,
-		refinery:  s.deps.RefineryMgr,
-	}
-
-	// Built unconditionally (no engine name-check) — a chat engine gets the
-	// same tool profile the mcp-external bridge serves; claude/codex simply
-	// ignore EngineDeps.API. profile.Catalogue (nil for no profile) restricts
-	// it to the profile's allowlist.
-	reg, err := BuildRegistry(s.deps.Tools, profile.Catalogue)
-	if err != nil {
-		return "", "", fmt.Errorf("build console tool registry: %w", err)
-	}
-
-	eng, err := s.engineFactory(engine, spawner.EngineDeps{
-		Sink:      sink,
-		PTY:       s.deps.PTY,
-		Hub:       s.deps.Hub,
-		NrfloPath: resolveNrfloPath(),
-		API: spawner.APIEngineDeps{
-			Pool:     s.deps.Pool,
-			Clock:    s.deps.Clock,
-			Tools:    Specs(reg),
-			Handlers: reg,
-			ToolEnv:  NewToolEnv(s.deps.Tools, sessionID, projectID, model.AgentSessionKindConsoleChat),
-		},
-	})
-	if err != nil {
-		return "", "", fmt.Errorf("build console engine: %w", err)
-	}
-
 	// effectiveModelID is what actually started (profile default when the
 	// caller left modelID empty) — persisted on the row and used for cost
-	// registration so a profile-default chat (e.g. t0-decider with no
-	// explicit modelID) still gets priced.
+	// registration so a profile-default chat still gets priced.
 	effectiveModelID := modelID
 	if effectiveModelID == "" {
 		effectiveModelID = profile.DefaultModelID
 	}
 
 	sessionRepo := repo.NewAgentSessionRepo(s.deps.Pool, s.deps.Clock)
-	now := s.deps.Clock.Now().UTC().Format(time.RFC3339Nano)
-	row := &model.AgentSession{
-		ID:             sessionID,
-		ProjectID:      projectID,
-		TicketID:       "",
-		Phase:          "console_chat",
-		NodeID:         "console_chat",
-		AgentType:      "console_chat",
-		Status:         model.AgentSessionUserInteractive,
-		Kind:           model.AgentSessionKindConsoleChat,
-		SpawnToken:     sql.NullString{String: token, Valid: true},
-		StartedAt:      sql.NullString{String: now, Valid: true},
-		ConsoleProfile: profileName,
-		ConsoleYolo:    sql.NullBool{Bool: yolo, Valid: true},
-	}
-	if effectiveModelID != "" {
-		row.ModelID = sql.NullString{String: effectiveModelID, Valid: true}
-	}
-	row.ConsoleEngine = sql.NullString{String: engine, Valid: true}
-	if err := sessionRepo.Create(row); err != nil {
-		return "", "", fmt.Errorf("create console_chat session: %w", err)
-	}
-
-	if err := eng.Start(context.Background(), spec); err != nil {
-		eng.Stop()
-		_, _ = sessionRepo.CloseConsoleChat(sessionID)
-		return "", "", fmt.Errorf("start console engine: %w", err)
-	}
-
-	// effectiveModelID is the registry slug the caller supplied (or the
-	// profile default) — the same id chatModelResolver looked pricing up
-	// under, so it resolves the identical models row here.
-	spawner.RegisterSessionCost(sessionID, effectiveModelID, s.deps.Pool, s.deps.Clock, func(snap spawner.CostSnapshot) {
-		pushSessionEvent(s.deps.WSHub, sessionID, projectID, ws.EventSessionCostUpdated, map[string]interface{}{
-			"session_id":    sessionID,
-			"cost_estimate": snap.CostUSD,
-			"pricing_known": snap.PricingKnown,
-		})
+	err = s.launch(chatLaunch{
+		sessionID: sessionID, projectID: projectID, engine: engine, modelID: modelID,
+		effectiveModelID: effectiveModelID, effort: effort, systemTemplateID: systemTemplateID,
+		token: token, profile: profile, profileName: profileName, yolo: yolo, fresh: true,
+		refinery: s.refineryEffective(refineryEnabled, profile.RefineryDefault),
+		persist: func() error {
+			now := s.deps.Clock.Now().UTC().Format(time.RFC3339Nano)
+			row := &model.AgentSession{
+				ID:             sessionID,
+				ProjectID:      projectID,
+				TicketID:       "",
+				Phase:          "console_chat",
+				NodeID:         "console_chat",
+				AgentType:      "console_chat",
+				Status:         model.AgentSessionUserInteractive,
+				Kind:           model.AgentSessionKindConsoleChat,
+				SpawnToken:     sql.NullString{String: token, Valid: true},
+				StartedAt:      sql.NullString{String: now, Valid: true},
+				ConsoleProfile: profileName,
+				ConsoleYolo:    sql.NullBool{Bool: yolo, Valid: true},
+			}
+			if effectiveModelID != "" {
+				row.ModelID = sql.NullString{String: effectiveModelID, Valid: true}
+			}
+			row.ConsoleEngine = sql.NullString{String: engine, Valid: true}
+			if err := sessionRepo.Create(row); err != nil {
+				return fmt.Errorf("create console_chat session: %w", err)
+			}
+			return nil
+		},
 	})
-
-	if s.deps.RefineryMgr != nil && s.refineryEffective(refineryEnabled, profile.RefineryDefault) {
-		s.deps.RefineryMgr.Start(sessionID, projectID)
+	if err != nil {
+		return "", "", err
 	}
-
-	sess := newChatSession(sessionID, projectID, engine, effectiveModelID, effort, systemTemplateID, spec.WorkDir, profileName, spec.MaxContext, eng)
-	s.mu.Lock()
-	s.sessions[sessionID] = sess
-	s.mu.Unlock()
-
-	go pumpChatEvents(s.deps.Pool, s.deps.Clock, s.deps.WSHub, sess, func() { s.engineExited(sessionID) }, s.maybeRotate, s.flushQueuedPrompts)
-	go s.watchToolSurface(sess, toolSurfaceGrace)
-
 	return sessionID, token, nil
 }
 

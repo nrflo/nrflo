@@ -94,3 +94,41 @@ func waitForPTYText(t *testing.T, sess *mockPtySession, want string) {
 		}
 	}
 }
+
+func TestClaudeEngine_NotifyUserPrompt_ClaimsPastedContentWrapper(t *testing.T) {
+	sink := &testSink{}
+	e, mgr := startTestClaudeEngine(t, sink, nil, EngineSpec{SessionID: "sess-paste"})
+	e.turnAckTimeout = time.Second
+	e.NotifySessionReady()
+
+	done := make(chan error, 1)
+	go func() {
+		done <- e.SendUserTurn(context.Background(), UserTurn{Text: "line one\nline two"})
+	}()
+	waitForPTYText(t, mgr.sessions[e.spec.SessionID], "line two")
+
+	wrapped := "\n\n<pasted_content id=\"c725\">\nline one\nline two\n</pasted_content id=\"c725\">\n"
+	if own := e.NotifyUserPrompt(wrapped); !own {
+		t.Fatal("wrapped UserPromptSubmit echo was not claimed")
+	}
+	if err := <-done; err != nil {
+		t.Fatalf("SendUserTurn: %v", err)
+	}
+	if n := countCategory(sink, "user_input"); n != 1 {
+		t.Fatalf("user_input rows = %d, want 1", n)
+	}
+}
+
+func TestUnwrapPastedPrompt(t *testing.T) {
+	cases := map[string]string{
+		"plain":     "plain",
+		"  plain\n": "plain",
+		"<pasted_content id=\"a\">\nx\n</pasted_content id=\"a\">": "x",
+		"<pasted_content id=\"a\">\nx\n</pasted_content id=\"b\">": "<pasted_content id=\"a\">\nx\n</pasted_content id=\"b\">",
+	}
+	for in, want := range cases {
+		if got := unwrapPastedPrompt(in); got != want {
+			t.Errorf("unwrapPastedPrompt(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

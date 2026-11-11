@@ -1,5 +1,10 @@
 package spawner
 
+import (
+	"regexp"
+	"strings"
+)
+
 // ConsolePTYTarget is the raw-terminal attach surface a console engine may
 // expose (claude only — codex has no PTY, api has no process). The engine
 // keeps sole ownership of PTY reads (two concurrent readers on one ptmx
@@ -76,7 +81,8 @@ func (e *claudeEngine) ViewerResize(rows, cols uint16) error {
 // identical text still persists.
 func (e *claudeEngine) NotifyUserPrompt(prompt string) (own bool) {
 	e.mu.Lock()
-	if e.pendingEcho == "" || prompt != e.pendingEcho {
+	text := e.pendingEcho
+	if text == "" || unwrapPastedPrompt(prompt) != strings.TrimSpace(text) {
 		e.mu.Unlock()
 		return false
 	}
@@ -93,13 +99,27 @@ func (e *claudeEngine) NotifyUserPrompt(prompt string) (own bool) {
 	// and emitted synchronously. Production reaches this branch with ack set.
 	if ack != nil {
 		if e.sink != nil {
-			emitMessage(sessionID, prompt, category, e.sink)
+			emitMessage(sessionID, text, category, e.sink)
 		}
 		e.emit(EngineEvent{Type: EventTurnStarted, SessionID: sessionID})
 		close(ack)
 	}
 	return true
 }
+
+// unwrapPastedPrompt undoes Claude's UserPromptSubmit rendering of a
+// bracketed paste: `<pasted_content id="x">\nBODY\n</pasted_content id="x">`
+// with surrounding whitespace.
+func unwrapPastedPrompt(prompt string) string {
+	p := strings.TrimSpace(prompt)
+	m := pastedContentRe.FindStringSubmatch(p)
+	if m == nil || m[1] != m[3] {
+		return p
+	}
+	return strings.TrimSpace(m[2])
+}
+
+var pastedContentRe = regexp.MustCompile(`(?s)\A<pasted_content id="([^"]*)">\n?(.*?)\n?</pasted_content id="([^"]*)">\z`)
 
 // ferry reads and drops PTY output until the session closes — claude's
 // heartbeat and turn boundaries come from hooks, not PTY bytes. A read error

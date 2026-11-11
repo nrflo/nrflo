@@ -10,6 +10,9 @@
 PREFIX     ?= /usr/local
 BINDIR     ?= $(PREFIX)/bin
 GO         ?= go
+# Tests must not see provider keys exported by the developer shell: tier
+# fallback treats a present key as usable credentials.
+GO_TEST    := env -u ANTHROPIC_API_KEY -u OPENAI_API_KEY -u CODEX_API_KEY -u OPENROUTER_API_KEY $(GO) test
 NPM        ?= npm
 VERSION    ?= $(shell if [ -f VERSION ]; then printf 'v'; cat VERSION; else git describe --tags --always --dirty 2>/dev/null || echo "dev"; fi)
 LDFLAGS    := -s -w -X be/internal/cli.version=$(VERSION)
@@ -148,7 +151,7 @@ endef
 test: embed-assets
 	$(acquire_be_lock)
 	@$(wall_cap_start); \
-	cd $(BE_DIR) && $(GO) test -p 6 ./internal/... ./cmd -count=1; \
+	cd $(BE_DIR) && $(GO_TEST) -p 6 ./internal/... ./cmd -count=1; \
 	RC=$$?; \
 	rmdir $(BE_LOCK) 2>/dev/null || true; \
 	$(wall_cap_check)
@@ -156,7 +159,7 @@ test: embed-assets
 ## test-smoke: Run slow real-binary/build smoke tests outside the fast suite
 test-smoke: embed-assets
 	$(acquire_be_lock)
-	@cd $(BE_DIR) && $(GO) test -tags smoke ./cmd -count=1; RC=$$?; rmdir $(BE_LOCK) 2>/dev/null || true; exit $$RC
+	@cd $(BE_DIR) && $(GO_TEST) -tags smoke ./cmd -count=1; RC=$$?; rmdir $(BE_LOCK) 2>/dev/null || true; exit $$RC
 
 ## test-ui: Run frontend tests (60s wall-time constraint; skipped on CI runners). Use ARGS= for path filter.
 test-ui: $(UI_DIR)/node_modules
@@ -170,22 +173,22 @@ test-ui: $(UI_DIR)/node_modules
 ## test-integration: Run integration tests (verbose)
 test-integration: embed-assets
 	$(acquire_be_lock)
-	@cd $(BE_DIR) && $(GO) test -v ./internal/integration/...; RC=$$?; rmdir $(BE_LOCK) 2>/dev/null || true; exit $$RC
+	@cd $(BE_DIR) && $(GO_TEST) -v ./internal/integration/...; RC=$$?; rmdir $(BE_LOCK) 2>/dev/null || true; exit $$RC
 
 ## test-pkg: Run tests for a specific package, optionally one test (usage: make test-pkg PKG=orchestrator [RUN=TestName])
 test-pkg: embed-assets
 	$(acquire_be_lock)
-	@cd $(BE_DIR) && $(GO) test -v $(if $(RUN),-run '$(RUN)') ./internal/$(PKG)/...; RC=$$?; rmdir $(BE_LOCK) 2>/dev/null || true; exit $$RC
+	@cd $(BE_DIR) && $(GO_TEST) -v $(if $(RUN),-run '$(RUN)') ./internal/$(PKG)/...; RC=$$?; rmdir $(BE_LOCK) 2>/dev/null || true; exit $$RC
 
 ## test-verbose: Run all backend tests (verbose)
 test-verbose: embed-assets
 	$(acquire_be_lock)
-	@cd $(BE_DIR) && $(GO) test -v ./internal/... -count=1; RC=$$?; rmdir $(BE_LOCK) 2>/dev/null || true; exit $$RC
+	@cd $(BE_DIR) && $(GO_TEST) -v ./internal/... -count=1; RC=$$?; rmdir $(BE_LOCK) 2>/dev/null || true; exit $$RC
 
 ## test-coverage: Run backend tests with coverage report
 test-coverage: embed-assets
 	$(acquire_be_lock)
-	@cd $(BE_DIR) && $(GO) test -coverprofile=coverage.out -covermode=atomic -coverpkg=./internal/... ./internal/... -count=1; \
+	@cd $(BE_DIR) && $(GO_TEST) -coverprofile=coverage.out -covermode=atomic -coverpkg=./internal/... ./internal/... -count=1; \
 	RC=$$?; rmdir $(BE_LOCK) 2>/dev/null || true; \
 	if [ $$RC -eq 0 ]; then \
 		cd $(BE_DIR) && $(GO) tool cover -func=coverage.out | tail -1; \
@@ -196,7 +199,7 @@ test-coverage: embed-assets
 ## test-race: Run backend tests with race detector
 test-race: embed-assets
 	$(acquire_be_lock)
-	@cd $(BE_DIR) && $(GO) test -race ./internal/... -count=1; RC=$$?; rmdir $(BE_LOCK) 2>/dev/null || true; exit $$RC
+	@cd $(BE_DIR) && $(GO_TEST) -race ./internal/... -count=1; RC=$$?; rmdir $(BE_LOCK) 2>/dev/null || true; exit $$RC
 
 # --- Lint / dead-code (cleanup pipeline) ---
 # Pinned tooling is bootstrapped into be/bin (gitignored). golangci-lint's large

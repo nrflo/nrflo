@@ -154,3 +154,27 @@ func TestChatService_Revive_RestoresEffort(t *testing.T) {
 		t.Errorf("catalog sessions = %+v, want effort high", catalog.Sessions)
 	}
 }
+
+// TestChatService_Revive_UsesFreshCLISessionID: claude rejects a reused
+// --session-id, so a revived engine must not inherit the chat id as its CLI id.
+func TestChatService_Revive_UsesFreshCLISessionID(t *testing.T) {
+	t.Parallel()
+	svc, _, _, engines := newChatTestService(t)
+	sid, _, err := svc.CreateAuthenticated("claude", "opus-4-6", "", chatTestProjectID, "", "", false)
+	if err != nil {
+		t.Fatalf("CreateAuthenticated: %v", err)
+	}
+	if got := engines.last().spec().CLISessionID; got != "" {
+		t.Errorf("fresh chat CLISessionID = %q, want empty", got)
+	}
+	if err := svc.Close(sid); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+	if _, err := svc.AttachAuthenticated(sid, chatTestProjectID); err != nil {
+		t.Fatalf("revive: %v", err)
+	}
+	spec := engines.last().spec()
+	if spec.SessionID != sid || spec.CLISessionID == "" || spec.CLISessionID == sid {
+		t.Errorf("revived spec SessionID=%q CLISessionID=%q, want SessionID=%q and a fresh CLI id", spec.SessionID, spec.CLISessionID, sid)
+	}
+}

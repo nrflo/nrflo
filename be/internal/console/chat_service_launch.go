@@ -1,6 +1,8 @@
 package console
 
 import (
+	"github.com/google/uuid"
+
 	"context"
 	"fmt"
 
@@ -48,6 +50,11 @@ func (s *ChatService) launch(l chatLaunch) error {
 	})
 	if err != nil {
 		return err
+	}
+	// A revived chat's id already owns a CLI transcript; claude rejects a
+	// reused --session-id, so the new engine gets its own (as rotation does).
+	if !l.fresh {
+		spec.CLISessionID = uuid.New().String()
 	}
 
 	// Built unconditionally (no engine name-check) — a chat engine gets the

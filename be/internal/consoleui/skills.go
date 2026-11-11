@@ -73,14 +73,15 @@ func filterTools(tools []ConsoleTool, query string) []ConsoleTool {
 	return filterByName(tools, query, func(t ConsoleTool) string { return t.Name })
 }
 
-// skillSuggestions prepends the reserved invoke directive to the project
-// skills (deduping any skill literally named "invoke" so it appears once,
-// first), then applies the same filter used for plain skill/tool queries.
+// skillSuggestions prepends the reserved invoke and rotate directives to
+// the project skills (deduping any skill literally named like a directive so
+// it appears once, first), then applies the same filter used for plain
+// skill/tool queries.
 func skillSuggestions(skills []ConsoleSkill, query string) []suggestionItem {
-	items := make([]suggestionItem, 0, len(skills)+1)
-	items = append(items, invokeDirective)
+	items := make([]suggestionItem, 0, len(skills)+2)
+	items = append(items, invokeDirective, rotateDirective)
 	for _, s := range skills {
-		if strings.EqualFold(s.Name, invokeDirectiveName) {
+		if strings.EqualFold(s.Name, invokeDirectiveName) || strings.EqualFold(s.Name, rotateDirectiveName) {
 			continue
 		}
 		items = append(items, suggestionItem{Name: s.Name, Description: s.Description})

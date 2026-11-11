@@ -77,6 +77,9 @@ func (m *model) applyStream(update streamUpdate) {
 		case "console_chat.error":
 			m.lastErr = eventString(event, "text")
 			m.tool = runningTool{}
+		case "console.context_rotated":
+			m.deferredSummaries = append(m.deferredSummaries,
+				rotatedSummary(eventInt(event, "tokens_before"), eventInt(event, "tokens_after"), time.Now()))
 		case "agent.context_updated":
 			value := eventInt(event, "context_left")
 			m.detail.ContextLeft = &value
@@ -94,7 +97,7 @@ func (m *model) applyStream(update streamUpdate) {
 
 func needsHistory(events []Event) bool {
 	for _, event := range events {
-		if event.Type == "messages.updated" {
+		if event.Type == "messages.updated" || event.Type == "console.context_rotated" {
 			return true
 		}
 	}

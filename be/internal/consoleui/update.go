@@ -60,6 +60,8 @@ func (m *model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			commands = append(commands, m.loadDelegateCount())
 		}
 		commands = append(commands, m.graphActivityCmd(msg.Events))
+	case rotateResultMsg:
+		m.applyRotateResult(msg)
 	case graphMsg:
 		m.applyGraph(msg)
 		commands = append(commands, m.graphTickCmd())
@@ -218,6 +220,9 @@ func (m *model) handleKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 		text := strings.TrimSpace(m.input.Value())
 		if text == "" {
 			return nil, true
+		}
+		if text == "/"+rotateDirectiveName {
+			return m.startRotate(), true
 		}
 		m.input.Reset()
 		m.skillIndex = 0

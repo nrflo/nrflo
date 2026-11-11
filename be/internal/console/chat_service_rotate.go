@@ -57,10 +57,14 @@ func (s *ChatService) maybeRotate(sess *chatSession) bool {
 // Failures before oldEngine.Stop() (registry/spec/engine build) return false
 // with the OLD engine still live and running — the session simply continues
 // un-rotated. A failure AFTER oldEngine.Stop() (new engine Start error) also
-// returns false: the old engine is now dead, so its pump's channel-close
-// teardown (which the caller runs precisely because rotate returned false)
-// closes the session cleanly instead of orphaning it.
+// returns false, but with the session closed here: the retired engine's pump
+// skips teardown (see engineRetired). Concurrent rotations are refused
+// (rotateMu.TryLock) and return false with nothing changed.
 func (s *ChatService) rotate(sess *chatSession, tokensBefore int, seedDigest string) bool {
+	if !sess.rotateMu.TryLock() {
+		return false
+	}
+	defer sess.rotateMu.Unlock()
 	ctx := context.Background()
 	oldEngine := sess.getEngine()
 
@@ -123,6 +127,7 @@ func (s *ChatService) rotate(sess *chatSession, tokensBefore int, seedDigest str
 		return false
 	}
 
+	sess.retireEngine(oldEngine)
 	oldEngine.Stop()
 	if s.deps.PTY != nil {
 		s.deps.PTY.Remove(sess.id)
@@ -136,11 +141,21 @@ func (s *ChatService) rotate(sess *chatSession, tokensBefore int, seedDigest str
 
 	if err := newEngine.Start(ctx, spec); err != nil {
 		logger.Error(ctx, "console rotation: start engine failed; session will close", "session_id", sess.id, "error", err)
+		// The retired pump skips teardown, so close the session here.
+		s.engineExited(sess)
+		pushSessionEvent(s.deps.WSHub, sess.id, sess.ProjectID(), ws.EventConsoleChatTurn, map[string]interface{}{"state": "idle"})
 		return false
 	}
 
 	sess.setEngine(newEngine)
 	sess.resetContext()
+	// The fresh engine starts from the digest seed: persist and push the
+	// reset so clients don't keep showing the pre-rotation context.
+	_ = repo.NewAgentSessionRepo(s.deps.Pool, s.deps.Clock).UpdateContextLeft(sess.id, 100)
+	pushSessionEvent(s.deps.WSHub, sess.id, sess.ProjectID(), ws.EventAgentContextUpdated, map[string]interface{}{
+		"session_id":   sess.id,
+		"context_left": 100,
+	})
 	// The swapped-in engine's cumulative usage restarts at zero on its own
 	// provider thread; without this, codex's next tokenUsage report would
 	// read as a downward correction and setUsage would bill nothing until

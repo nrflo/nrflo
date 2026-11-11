@@ -46,21 +46,23 @@ import (
 // turn (chat_queue.go).
 func pumpChatEvents(pool *db.Pool, clk clock.Clock, wsHub *ws.Hub, sess *chatSession, onEngineExit func(), maybeRotate func(*chatSession) bool, flushQueued func(*chatSession)) {
 	auditRepo := repo.NewAuditRepo(pool, clk)
-	rotated := false
+	eng := sess.getEngine()
 	// The turn-idle push comes LAST, after the session is torn down: a
-	// subscriber that sees it knows the row is already closed.
+	// subscriber that sees it knows the row is already closed. A pump whose
+	// engine was rotated out leaves the session (and its turn state) to the
+	// replacement engine's pump.
 	defer func() {
-		sess.endTurn()
-		if rotated {
+		if sess.engineRetired(eng) {
 			return
 		}
+		sess.endTurn()
 		if onEngineExit != nil {
 			onEngineExit()
 		}
 		pushSessionEvent(wsHub, sess.id, sess.projectID, ws.EventConsoleChatTurn, map[string]interface{}{"state": "idle"})
 	}()
 
-	for ev := range sess.getEngine().Events() {
+	for ev := range eng.Events() {
 		switch ev.Type {
 		case spawner.EventTextDelta:
 			sess.appendLive(ev.ItemID, ev.Text)
@@ -77,7 +79,6 @@ func pumpChatEvents(pool *db.Pool, clk clock.Clock, wsHub *ws.Hub, sess *chatSes
 			sess.clearLive()
 			pushGitStatus(wsHub, sess)
 			if maybeRotate != nil && maybeRotate(sess) {
-				rotated = true
 				// The fresh pump rotate started only pushes turn state on
 				// later events — without an idle push here the client stays
 				// pinned "working" forever.

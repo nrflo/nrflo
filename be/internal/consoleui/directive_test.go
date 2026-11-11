@@ -14,15 +14,15 @@ func suggestionNames(items []suggestionItem) []string {
 }
 
 // TestSkillSuggestions_BareSlashPrependsDirective verifies the bare "/"
-// query returns the invoke directive first, followed by project skills in
-// original order.
+// query returns the invoke and rotate directives first, followed by project
+// skills in original order.
 func TestSkillSuggestions_BareSlashPrependsDirective(t *testing.T) {
 	skills := []ConsoleSkill{
 		{Name: "deploy", Description: "deploy the app"},
 		{Name: "debug", Description: "debug tools"},
 	}
 	got := skillSuggestions(skills, "")
-	want := []string{"invoke", "deploy", "debug"}
+	want := []string{"invoke", "rotate", "deploy", "debug"}
 	if !reflect.DeepEqual(suggestionNames(got), want) {
 		t.Fatalf("skillSuggestions(skills, \"\") names = %v, want %v", suggestionNames(got), want)
 	}
@@ -91,8 +91,8 @@ func TestSuggestionsOpen_BareSlashWithNoSkills(t *testing.T) {
 		t.Errorf("suggestionsOpen() = false for bare \"/\" with zero skills, want true (directive alone opens dropdown)")
 	}
 	matches := m.suggestionMatches()
-	if len(matches) != 1 || matches[0].Name != invokeDirectiveName {
-		t.Errorf("suggestionMatches() = %v, want single invoke directive row", matches)
+	if len(matches) != 2 || matches[0].Name != invokeDirectiveName || matches[1].Name != rotateDirectiveName {
+		t.Errorf("suggestionMatches() = %v, want the invoke + rotate directive rows", matches)
 	}
 }
 
@@ -123,8 +123,8 @@ func TestHandleSuggestionKey_RealSkillCompletion(t *testing.T) {
 		{Name: "debug", Description: "debug tools"},
 	}
 	m := invokeTestModel("/", skills, nil, false)
-	// matches: [invoke, deploy, debug] -> index 1 is "deploy".
-	m.skillIndex = 1
+	// matches: [invoke, rotate, deploy, debug] -> index 2 is "deploy".
+	m.skillIndex = 2
 	if handled := m.handleSuggestionKey("tab"); !handled {
 		t.Fatalf("handleSuggestionKey(tab) = false, want true")
 	}

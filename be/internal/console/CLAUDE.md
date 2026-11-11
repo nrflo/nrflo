@@ -40,6 +40,8 @@ The third engine, `api`, has no CLI/PTY; its tool injection, model resolution, a
 
 An engine that dies is not a stuck chat, and a chat whose tool bridge never came up is not a working one: `pumpChatEvents` ends the turn on every `EventError` and tears the session down when `Events()` closes, and `chat_toolsurface.go`'s watchdog warns both human and model when a bridged engine (`ConsoleEngine.UsesToolBridge`) never reaches its tool routes. Both: [REFERENCE.md](REFERENCE.md#engine-teardown--tool-surface-watchdog).
 
+`RotateNow` (`chat_service_rotate_manual.go`, `POST .../rotate`, console `/rotate`) runs the auto-rotation's `rotate` on demand below threshold: it holds the turn, folds the refinery, and refuses without a digest. `rotate` marks the swapped-out engine retired so that engine's pump skips teardown (`chat_session_rotate.go`), and pushes `context_left=100`.
+
 `ChatSnapshot`/`console_chat.git` report the workdir's git branch and uncommitted added/deleted line counts (`chat_gitstatus.go`), recomputed on snapshot fetch and pushed on turn completion; omitted entirely when the workdir is not a git repo.
 
 ## Console-Chat Profiles

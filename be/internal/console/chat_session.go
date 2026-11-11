@@ -32,8 +32,11 @@ type chatSession struct {
 	workDir          string
 	profile          string
 
+	// rotateMu serializes engine rotations (auto and manual).
+	rotateMu       sync.Mutex
 	mu             sync.Mutex
 	engine         spawner.ConsoleEngine
+	retired        spawner.ConsoleEngine // engine being swapped out by rotate
 	turn           turnState
 	pending        map[string]*spawner.ApprovalRequest // pending approvals, keyed by approval id
 	live           map[string]string

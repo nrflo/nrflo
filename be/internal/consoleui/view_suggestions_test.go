@@ -29,16 +29,16 @@ func TestSuggestionView_ShowsMultipleOptionsWithinWidth(t *testing.T) {
 	if !strings.Contains(out, "/invoke") || !strings.Contains(out, "/deploy") {
 		t.Errorf("suggestionView() = %q, want multiple visible options", out)
 	}
-	if !strings.Contains(out, "1/3") { // reserved /invoke row + two skills
+	if !strings.Contains(out, "1/4") { // reserved /invoke + /rotate rows + two skills
 		t.Errorf("suggestionView() = %q, want selection position", out)
 	}
 }
 
 func TestSuggestionView_TracksSelection(t *testing.T) {
-	m := suggestionTestModel(80, []ConsoleSkill{{Name: "alpha"}, {Name: "beta"}}, 2)
+	m := suggestionTestModel(80, []ConsoleSkill{{Name: "alpha"}, {Name: "beta"}}, 3)
 	out := m.suggestionView()
-	if !strings.Contains(out, "/beta") || !strings.Contains(out, "3/3") {
-		t.Errorf("suggestionView() = %q, want selected /beta at 3/3", out)
+	if !strings.Contains(out, "/beta") || !strings.Contains(out, "4/4") {
+		t.Errorf("suggestionView() = %q, want selected /beta at 4/4", out)
 	}
 }
 

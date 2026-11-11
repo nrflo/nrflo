@@ -25,6 +25,10 @@ func (m *model) handleSuggestionKey(key string) bool {
 			m.beginInvoke(name)
 		case name == invokeDirectiveName:
 			m.enterInvokeDirective()
+		case name == rotateDirectiveName && key == "enter":
+			// A command, not a completion: let enter fall through and run it.
+			m.input.SetValue("/" + rotateDirectiveName)
+			return false
 		default:
 			m.completeSkill(name)
 		}

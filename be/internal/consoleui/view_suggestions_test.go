@@ -74,7 +74,7 @@ func TestWorkingLine_RendersAboveComposer(t *testing.T) {
 		switch {
 		case strings.Contains(line, "working…"):
 			working = i
-		case strings.Contains(line, "╭"):
+		case strings.Contains(line, "───") && composer < 0:
 			composer = i
 		case strings.Contains(line, "claude/opus"):
 			status = i

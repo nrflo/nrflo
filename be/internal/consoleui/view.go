@@ -24,7 +24,7 @@ var (
 	toolTextStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color("109"))
 	errorStyle     = lipgloss.NewStyle().Foreground(bad)
 	approvalBox    = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(warn).Padding(0, 1)
-	composerBox    = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(accent).Padding(0, 1)
+	composerBox    = lipgloss.NewStyle().Border(lipgloss.NormalBorder(), true, false).BorderForeground(accent)
 )
 
 // renderMessage, renderMessageBody, preRender and styleFor live
@@ -58,7 +58,7 @@ func (m *model) View() tea.View {
 	if footer := m.footer(); footer != "" {
 		chromeSections = append(chromeSections, footer)
 	}
-	chromeSections = append(chromeSections, composerBox.Width(max(1, m.width-2)).Render(m.composerView()))
+	chromeSections = append(chromeSections, composerBox.Width(max(1, m.width-1)).Render(m.composerView()))
 	if m.suggestionsOpen() {
 		chromeSections = append(chromeSections, m.suggestionView())
 	} else {
@@ -193,7 +193,7 @@ func (m *model) approvalView() string {
 
 func (m *model) resize(width, height int) {
 	m.width, m.height, m.ready = width, height, true
-	m.input.SetWidth(max(10, width-6))
+	m.input.SetWidth(max(10, width-1))
 }
 
 // clampChrome guarantees the chrome block never exceeds maxHeight rows.

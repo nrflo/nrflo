@@ -192,7 +192,7 @@ func TestView_TinyTerminalDropsOptionalChromeKeepsMandatoryTail(t *testing.T) {
 	m.approvals = []Approval{{ID: "a1", Command: "make test"}}
 
 	mandatorySections := []string{
-		composerBox.Width(max(1, m.width-2)).Render(m.input.View()),
+		composerBox.Width(max(1, m.width-1)).Render(m.input.View()),
 		m.statusBar(),
 	}
 	mandatoryChrome := lipgloss.JoinVertical(lipgloss.Left, mandatorySections...)

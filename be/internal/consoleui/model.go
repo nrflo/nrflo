@@ -130,6 +130,7 @@ func Run(ctx context.Context, cfg Config) error {
 	input.SetHeight(1)
 	input.CharLimit = 64 * 1024
 	input.KeyMap.InsertNewline.SetKeys("shift+enter", "alt+enter", "ctrl+j")
+	styleComposerCursor(&input)
 	input.Focus()
 	streamCtx, stopStream := context.WithCancel(ctx)
 	defer stopStream()

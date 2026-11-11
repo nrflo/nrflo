@@ -14,8 +14,7 @@ import (
 var profileStyle = lipgloss.NewStyle().Foreground(warn)
 
 // statusBar renders the bottom status line (relocated from the former
-// top header()): engine/model, project id, connection, context%, cost
-// estimate, and the session's always-allowed tool list.
+// top header()): engine/model, project id, connection, context%, and the session's always-allowed tool list.
 func (m *model) statusBar() string {
 	connection := lipgloss.NewStyle().Foreground(bad).Render("○")
 	if m.connected {
@@ -23,14 +22,10 @@ func (m *model) statusBar() string {
 	}
 	contextText := ""
 	if m.detail.ContextLeft != nil {
-		contextText = fmt.Sprintf("  context used %d%%", 100-*m.detail.ContextLeft)
+		contextText = fmt.Sprintf("  ctxu %d%%", 100-*m.detail.ContextLeft)
 		if m.detail.RotateAtPct > 0 {
-			contextText += fmt.Sprintf(" (rotate @%d%%)", m.detail.RotateAtPct)
+			contextText += fmt.Sprintf(" (@%d%%)", m.detail.RotateAtPct)
 		}
-	}
-	costText := ""
-	if m.detail.CostEstimate != nil {
-		costText = fmt.Sprintf("  ~$%.2f", *m.detail.CostEstimate)
 	}
 	bgText := ""
 	if m.bgRunning > 0 {
@@ -60,10 +55,10 @@ func (m *model) statusBar() string {
 	if m.detail.Profile != "" {
 		profileText = "  " + profileStyle.Render(m.detail.Profile)
 	}
-	engineModel := mutedStyle.Render(fmt.Sprintf("  %s/%s", m.detail.Engine, modelName))
+	engineModel := mutedStyle.Render(fmt.Sprintf("%s/%s", m.detail.Engine, modelName))
 	project := mutedStyle.Render(fmt.Sprintf("  %s  ", m.detail.ProjectID))
 	prefix := engineModel + profileText + project
-	suffix := mutedStyle.Render(fmt.Sprintf("%s%s%s%s", contextText, costText, bgText, allowedText))
+	suffix := mutedStyle.Render(fmt.Sprintf("%s%s%s", contextText, bgText, allowedText))
 	cwdText := ""
 	if m.detail.WorkDir != "" {
 		home, _ := os.UserHomeDir()

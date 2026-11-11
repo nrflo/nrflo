@@ -20,11 +20,9 @@ func (m *model) applyStream(update streamUpdate) {
 		if event.SessionID != "" && event.SessionID != m.detail.SessionID {
 			continue
 		}
-		// The envelope id above is unset for a project-scoped push (e.g. an
-		// autonomous spawn's session.cost_updated); some payloads carry their
-		// own session_id instead (agent.context_updated has always; cost now
-		// does too — see spawner_util.go:broadcastSessionCost). Reject those
-		// the same way so a background agent never overwrites this chat's
+		// The envelope id above is unset for a project-scoped push; some
+		// payloads (agent.context_updated) carry their own session_id instead.
+		// Reject those the same way so a background agent never overwrites this chat's
 		// state.
 		if sid := eventString(event, "session_id"); sid != "" && sid != m.detail.SessionID {
 			continue
@@ -83,13 +81,6 @@ func (m *model) applyStream(update streamUpdate) {
 		case "agent.context_updated":
 			value := eventInt(event, "context_left")
 			m.detail.ContextLeft = &value
-		case "session.cost_updated":
-			// Ignore updates for models with no seeded pricing — the BE emits
-			// cost_estimate=0/pricing_known=false there, which is unknown, not free.
-			if eventBool(event, "pricing_known") {
-				value := eventFloat(event, "cost_estimate")
-				m.detail.CostEstimate = &value
-			}
 		}
 	}
 	m.syncQuestion()

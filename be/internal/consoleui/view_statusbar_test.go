@@ -27,17 +27,17 @@ func TestStatusBar_YoloBadge(t *testing.T) {
 func TestStatusBar_RotateAtPct(t *testing.T) {
 	left := 88
 	m := &model{detail: ChatDetail{Engine: "claude", ProjectID: "proj-1", ContextLeft: &left}}
-	if got := m.statusBar(); strings.Contains(got, "rotate") {
+	if got := m.statusBar(); strings.Contains(got, "(@") {
 		t.Errorf("statusBar() with RotateAtPct=0 = %q, want no rotate segment", got)
 	}
 
 	m.detail.RotateAtPct = 15
-	if got := m.statusBar(); !strings.Contains(got, "context used 12% (rotate @15%)") {
+	if got := m.statusBar(); !strings.Contains(got, "ctxu 12% (@15%)") {
 		t.Errorf("statusBar() with RotateAtPct=15 = %q, want rotate ceiling next to context", got)
 	}
 
 	m.detail.ContextLeft = nil
-	if got := m.statusBar(); strings.Contains(got, "rotate") {
+	if got := m.statusBar(); strings.Contains(got, "(@") {
 		t.Errorf("statusBar() with no context signal = %q, want no rotate segment", got)
 	}
 }

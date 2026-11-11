@@ -16,6 +16,11 @@ import (
 var templateDBPath string
 
 func TestMain(m *testing.M) {
+	// Provider keys exported by the developer's shell change tier-chain
+	// credential skips; tests that need a key set it with t.Setenv.
+	for _, k := range []string{"ANTHROPIC_API_KEY", "OPENAI_API_KEY", "CODEX_API_KEY", "OPENROUTER_API_KEY"} {
+		os.Unsetenv(k)
+	}
 	tmpDir, err := os.MkdirTemp("", "nrf-spawner-template-*")
 	if err != nil {
 		panic("failed to create template dir: " + err.Error())

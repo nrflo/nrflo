@@ -10,6 +10,8 @@ import (
 	"charm.land/bubbles/v2/spinner"
 	"charm.land/bubbles/v2/textarea"
 	tea "charm.land/bubbletea/v2"
+
+	"be/internal/types"
 )
 
 // clearScreenSeq erases the visible screen (2J), erases scrollback (3J), then
@@ -51,6 +53,8 @@ type model struct {
 	height       int
 	ready        bool
 	notice       string
+	quitArmed    bool
+	quitGen      int
 
 	input   textarea.Model
 	spin    spinner.Model
@@ -147,11 +151,25 @@ func Run(ctx context.Context, cfg Config) error {
 	m.applyDetail(detail)
 	program := tea.NewProgram(m, tea.WithContext(ctx))
 	clearTerminal(os.Stdout)
+	attached := time.Now()
 	_, err = program.Run()
-	if err == tea.ErrInterrupted {
-		return nil
+	if err != nil && err != tea.ErrInterrupted {
+		return err
 	}
-	return err
+	printExitSummary(client, m.detail, time.Since(attached))
+	return nil
+}
+
+// printExitSummary prints exitSummary; a stats fetch failure only drops the
+// usage line.
+func printExitSummary(client *Client, detail ChatDetail, elapsed time.Duration) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	var stats *types.SessionStatsResponse
+	if s, err := client.SessionStats(ctx); err == nil {
+		stats = &s
+	}
+	_, _ = io.WriteString(os.Stdout, exitSummary(detail, stats, elapsed))
 }
 
 func (m *model) Init() tea.Cmd {

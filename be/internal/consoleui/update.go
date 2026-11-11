@@ -107,6 +107,9 @@ func (m *model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			m.applySync(msg.detail)
 			m.lastErr = ""
 		}
+	case quitDisarmMsg:
+		m.applyQuitDisarm(msg)
+		return m, nil
 	case actionMsg:
 		if msg.err != nil {
 			m.lastErr = msg.err.Error()
@@ -170,6 +173,9 @@ func (m *model) tickOnBusy(wasBusy bool) tea.Cmd {
 func (m *model) handleKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 	m.notice = ""
 	key := msg.Keystroke()
+	if key != "ctrl+c" {
+		m.quitArmed = false
+	}
 	if m.graph.open {
 		return m.handleGraphKey(key)
 	}
@@ -204,7 +210,7 @@ func (m *model) handleKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 		if m.status == "running" {
 			return action("interrupt", func() error { return m.client.Interrupt(m.ctx) }), true
 		}
-		return tea.Quit, true
+		return m.handleQuitKey(), true
 	case "ctrl+d":
 		return tea.Quit, true
 	case "ctrl+x":

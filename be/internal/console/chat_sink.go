@@ -71,6 +71,15 @@ func (s *chatSink) BumpLastMessage(sessionID string)         {}
 func (s *chatSink) SetLastMessage(sessionID, content string) {}
 func (s *chatSink) OnTurnComplete(sessionID string)          {}
 
+func (s *chatSink) MarkToolEnded(sessionID, toolUseID string) bool {
+	if toolUseID == "" {
+		return false
+	}
+	now := s.clock.Now().UTC().Format(time.RFC3339Nano)
+	ok, _ := repo.NewAgentMessageRepo(s.pool, s.clock).SetToolEnded(sessionID, toolUseID, now)
+	return ok
+}
+
 // BroadcastMessagesUpdated pushes messages.updated on the session channel
 // only — a chat session has no project/ticket subscription scope to fan out
 // to, and the event is ephemeral like every other chat push.

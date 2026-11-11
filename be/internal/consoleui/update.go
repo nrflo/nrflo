@@ -59,8 +59,14 @@ func (m *model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if delegateRelevant(msg.Events) {
 			commands = append(commands, m.loadDelegateCount())
 		}
+		commands = append(commands, m.graphActivityCmd(msg.Events))
 	case graphMsg:
 		m.applyGraph(msg)
+		commands = append(commands, m.graphTickCmd())
+	case graphRefetchMsg:
+		commands = append(commands, m.handleGraphRefetch())
+	case graphTickMsg:
+		commands = append(commands, m.handleGraphTick())
 	case skillsMsg:
 		if msg.err == nil {
 			m.skills = msg.skills

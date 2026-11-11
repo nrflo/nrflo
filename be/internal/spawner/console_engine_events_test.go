@@ -93,7 +93,7 @@ func TestCodexEngine_FullTurnFixture_DeltasAndCanonicalText(t *testing.T) {
 	if joined := strings.Join(sinkTexts, ""); joined != joinedDeltas {
 		t.Errorf("Sink recorded text joined = %q, want %q", joined, joinedDeltas)
 	}
-	if len(toolRows) == 0 || !strings.Contains(toolRows[0], "echo hi") || !strings.Contains(toolRows[0], "exit 0") {
+	if len(toolRows) != 2 || !strings.Contains(toolRows[0], "echo hi") || !strings.Contains(toolRows[1], "exit 0") {
 		t.Errorf("Sink tool row missing/mismatched: %v", toolRows)
 	}
 }

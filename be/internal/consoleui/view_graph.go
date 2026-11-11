@@ -146,6 +146,13 @@ func renderFlowTree(flow types.SessionFlowResponse, width int, now time.Time) []
 		}
 		seen[id] = true
 		kids := children[id]
+		if tool := flowToolLine(node.LastTool, now); tool != "" {
+			rail := childPrefix + "   "
+			if len(kids) > 0 {
+				rail = childPrefix + "│  "
+			}
+			lines = append(lines, truncate(rail+tool, width-1))
+		}
 		for i, edge := range kids {
 			connector, nextPrefix := "├─ ", childPrefix+"│  "
 			if i == len(kids)-1 {
@@ -221,10 +228,15 @@ func flowElapsed(node types.SessionFlowNode, now time.Time) string {
 	if t, err := time.Parse(time.RFC3339Nano, node.EndedAt); err == nil {
 		end = t
 	}
-	d := end.Sub(start)
-	if d < 0 {
+	if end.Before(start) {
 		return ""
 	}
+	return compactDuration(end.Sub(start))
+}
+
+// compactDuration renders d as 1h2m / 3m04s / 5s (negative clamps to 0s).
+func compactDuration(d time.Duration) string {
+	d = max(d, 0)
 	switch {
 	case d >= time.Hour:
 		return fmt.Sprintf("%dh%dm", int(d.Hours()), int(d.Minutes())%60)

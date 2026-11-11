@@ -26,6 +26,8 @@ type appServerSignal struct {
 func dispatchAppServerEvent(sessionID string, env rpcEnvelope, sink Sink, maxCtx int, emit EventEmitter) appServerSignal {
 	var sig appServerSignal
 	switch env.Method {
+	case "item/started":
+		dispatchStartedItem(sessionID, env.Params, sink)
 	case "item/completed":
 		sig.compacted = dispatchCompletedItem(sessionID, env.Params, sink, emit)
 	case "item/agentMessage/delta":
@@ -79,6 +81,7 @@ func dispatchAppServerEvent(sessionID string, env rpcEnvelope, sink Sink, maxCtx
 // a strictly-typed field would make json.Unmarshal fail for the other type and
 // dispatchCompletedItem's error guard would then silently drop the whole item.
 type appServerItem struct {
+	ID               string                `json:"id"`
 	Type             string                `json:"type"`
 	Text             string                `json:"text"`             // agentMessage
 	Content          json.RawMessage       `json:"content"`          // reasoning, userMessage
@@ -130,15 +133,21 @@ func dispatchCompletedItem(sessionID string, params json.RawMessage, sink Sink, 
 		sink.BumpLastMessage(sessionID)
 		emitCompletedThinkingEvent(sessionID, p.Item, emit)
 	case "commandExecution":
-		cmdInput, _ := json.Marshal(map[string]string{"command": p.Item.Command})
-		emitMessageWithPayload(sessionID, formatAppServerCommand(p.Item), "tool", BuildToolInvokePayload("", cmdInput), sink)
+		if closeCodexToolSpan(sessionID, p.Item, sink) {
+			emitMessage(sessionID, formatAppServerCommandResult(p.Item), "tool", sink)
+		} else {
+			cmdInput, _ := json.Marshal(map[string]string{"command": p.Item.Command})
+			emitMessageWithPayload(sessionID, formatAppServerCommand(p.Item), "tool", BuildToolInvokePayload("", cmdInput), sink)
+		}
 		emitToolInvokeEvent(sessionID, "Bash", map[string]any{"command": p.Item.Command}, emit)
 		emitToolResultEvent(sessionID, "Bash", p.Item.AggregatedOutput, p.Item.ExitCode != nil && *p.Item.ExitCode != 0, emit)
 	case "mcpToolCall":
 		emitMcpToolCall(sessionID, p.Item, sink, emit)
 	case "webSearch":
-		queryInput, _ := json.Marshal(map[string]string{"query": p.Item.Query})
-		emitMessageWithPayload(sessionID, FormatToolDetail("WebSearch", map[string]interface{}{"query": p.Item.Query}), "tool", BuildToolInvokePayload("", queryInput), sink)
+		if !closeCodexToolSpan(sessionID, p.Item, sink) {
+			inv, _ := codexInvokeFor(p.Item)
+			emitMessageWithPayload(sessionID, inv.content, inv.category, BuildToolInvokePayload("", inv.input), sink)
+		}
 		emitToolInvokeEvent(sessionID, "WebSearch", map[string]any{"query": p.Item.Query}, emit)
 	case "fileChange":
 		emitFileChanges(sessionID, p.Item.Changes, sink)
@@ -163,7 +172,10 @@ func emitMcpToolCall(sessionID string, it appServerItem, sink Sink, emit EventEm
 	if len(it.Arguments) > 0 {
 		_ = json.Unmarshal(it.Arguments, &args)
 	}
-	emitMessageWithPayload(sessionID, FormatToolDetail(name, args), ToolCategory(name), BuildToolInvokePayload("", it.Arguments), sink)
+	if !closeCodexToolSpan(sessionID, it, sink) {
+		inv, _ := codexInvokeFor(it)
+		emitMessageWithPayload(sessionID, inv.content, inv.category, BuildToolInvokePayload("", inv.input), sink)
+	}
 	emitToolInvokeEvent(sessionID, name, args, emit)
 
 	if it.Error != nil && it.Error.Message != "" {
@@ -214,6 +226,16 @@ func formatAppServerCommand(it appServerItem) string {
 		out = out + "\n" + body
 	}
 	return "[Bash] " + out
+}
+
+// formatAppServerCommandResult renders a finished command's result row (its
+// invoke row was already persisted at item/started).
+func formatAppServerCommandResult(it appServerItem) string {
+	body := it.AggregatedOutput
+	if it.ExitCode != nil {
+		body = fmt.Sprintf("(exit %d)\n%s", *it.ExitCode, body)
+	}
+	return FormatToolResult("Bash", strings.TrimRight(body, "\n"), false)
 }
 
 // turnCompletedError returns params.turn.error.message when a turn ended in

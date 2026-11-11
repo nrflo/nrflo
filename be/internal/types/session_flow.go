@@ -43,6 +43,16 @@ type SessionFlowNode struct {
 	ContextLeft *int   `json:"context_left,omitempty"`
 	// Depth is hops from the root session (0 = root).
 	Depth int `json:"depth"`
+	// LastTool is the newest tool span, set only for running nodes.
+	LastTool *SessionFlowTool `json:"last_tool,omitempty"`
+}
+
+// SessionFlowTool is a node's most recent tool call; EndedAt is "" while
+// the tool is still running.
+type SessionFlowTool struct {
+	Label     string `json:"label"`
+	StartedAt string `json:"started_at"`
+	EndedAt   string `json:"ended_at,omitempty"`
 }
 
 // SessionFlowEdgeKind discriminates why two sessions are connected in the

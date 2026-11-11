@@ -74,8 +74,13 @@ func TestDispatchAppServer_FullTurnFixture(t *testing.T) {
 	if len(tools) == 0 {
 		t.Fatalf("expected a tool (commandExecution) message, got none")
 	}
-	if !strings.Contains(tools[0], "echo hi") || !strings.Contains(tools[0], "exit 0") {
-		t.Errorf("tool message missing command/exit: %q", tools[0])
+	// item/started persists the invoke row; item/completed closes its span
+	// and appends the result row.
+	if len(tools) != 2 || !strings.Contains(tools[0], "echo hi") || !strings.Contains(tools[1], "exit 0") {
+		t.Errorf("want invoke+result tool rows, got %q", tools)
+	}
+	if len(sink.endedIDs) != 1 || sink.endedIDs[0] != "call_4SzkLAmYAsVbHXy4i5QzmiP6" {
+		t.Errorf("tool span not closed by item id: %v", sink.endedIDs)
 	}
 	if len(sink.contextUpdates) == 0 {
 		t.Errorf("expected context_left updates from thread/tokenUsage/updated, got none")

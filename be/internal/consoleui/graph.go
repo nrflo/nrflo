@@ -1,6 +1,7 @@
 package consoleui
 
 import (
+	"encoding/json"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -21,7 +22,18 @@ type graphState struct {
 	err       string
 	scroll    int
 	fetchedAt time.Time
+	// refetchQueued debounces activity-driven refetches; ticking marks the
+	// 1s re-render loop that advances running tools' elapsed time.
+	refetchQueued bool
+	ticking       bool
 }
+
+// graphRefetchDelay coalesces bursts of messages.updated from busy agents.
+const graphRefetchDelay = time.Second
+
+type graphRefetchMsg struct{}
+
+type graphTickMsg struct{}
 
 // graphMsg carries one flow+stats fetch result. A fetch error keeps any
 // previously rendered graph and surfaces the error in the overlay header.
@@ -83,4 +95,75 @@ func (m *model) applyGraph(msg graphMsg) {
 	m.graph.flow, m.graph.stats = msg.flow, msg.stats
 	m.graph.haveFlow = true
 	m.graph.fetchedAt = time.Now()
+}
+
+// graphActivityCmd schedules one debounced refetch when any event reports
+// new messages for a session shown in the open graph.
+func (m *model) graphActivityCmd(events []Event) tea.Cmd {
+	if !m.graph.open || !m.graph.haveFlow || m.graph.refetchQueued {
+		return nil
+	}
+	for _, e := range events {
+		if e.Type == "messages.updated" && m.graphHasSession(eventSessionID(e)) {
+			m.graph.refetchQueued = true
+			return tea.Tick(graphRefetchDelay, func(time.Time) tea.Msg { return graphRefetchMsg{} })
+		}
+	}
+	return nil
+}
+
+func (m *model) handleGraphRefetch() tea.Cmd {
+	m.graph.refetchQueued = false
+	if !m.graph.open {
+		return nil
+	}
+	return m.loadGraph()
+}
+
+// graphTickCmd starts the re-render loop while a graph node is running.
+func (m *model) graphTickCmd() tea.Cmd {
+	if !m.graph.open || m.graph.ticking || !m.graphAnyRunning() {
+		return nil
+	}
+	m.graph.ticking = true
+	return tea.Tick(time.Second, func(time.Time) tea.Msg { return graphTickMsg{} })
+}
+
+func (m *model) handleGraphTick() tea.Cmd {
+	m.graph.ticking = false
+	return m.graphTickCmd()
+}
+
+func (m *model) graphHasSession(id string) bool {
+	if id == "" {
+		return false
+	}
+	for _, n := range m.graph.flow.Nodes {
+		if n.SessionID == id {
+			return true
+		}
+	}
+	return false
+}
+
+func (m *model) graphAnyRunning() bool {
+	for _, n := range m.graph.flow.Nodes {
+		if n.LastTool != nil || n.Status == "running" || n.Status == "user_interactive" {
+			return true
+		}
+	}
+	return false
+}
+
+// eventSessionID reads the session id from the envelope (session-channel
+// pushes) or the payload (project-channel broadcasts).
+func eventSessionID(e Event) string {
+	if e.SessionID != "" {
+		return e.SessionID
+	}
+	var id string
+	if raw, ok := e.Data["session_id"]; ok {
+		_ = json.Unmarshal(raw, &id)
+	}
+	return id
 }

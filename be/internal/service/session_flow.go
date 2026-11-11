@@ -25,6 +25,7 @@ type sessionFlowRepos struct {
 	delegations *repo.DelegationRepo
 	consults    *repo.ConsultRepo
 	wfi         *repo.WorkflowInstanceRepo
+	messages    *repo.AgentMessageRepo
 }
 
 // BuildSessionFlow assembles the read-time transitive closure over
@@ -41,6 +42,7 @@ func BuildSessionFlow(pool *db.Pool, clk clock.Clock, rootSessionID string) (*ty
 		delegations: repo.NewDelegationRepo(pool, clk),
 		consults:    repo.NewConsultRepo(pool, clk),
 		wfi:         repo.NewWorkflowInstanceRepo(pool, clk),
+		messages:    repo.NewAgentMessageRepo(pool, clk),
 	}
 
 	visited := map[string]bool{}
@@ -99,6 +101,8 @@ func BuildSessionFlow(pool *db.Pool, clk clock.Clock, rootSessionID string) (*ty
 			queue = append(queue, queued{sessionID: edge.ToSessionID, depth: cur.depth + 1})
 		}
 	}
+
+	repos.attachLastTools(nodes)
 
 	return &types.SessionFlowResponse{
 		RootSessionID: rootSessionID,

@@ -186,6 +186,9 @@ type Sink interface {
 	SetLastMessage(sessionID, content string)
 	// OnTurnComplete signals end of an assistant turn (e.g. session.idle event).
 	OnTurnComplete(sessionID string)
+	// MarkToolEnded stamps ended_at on the open invoke row for toolUseID;
+	// false when no open row matched.
+	MarkToolEnded(sessionID, toolUseID string) bool
 	// BroadcastMessagesUpdated broadcasts a messages.updated WS event.
 	BroadcastMessagesUpdated(projectID, ticketID, workflow, sessionID string)
 	// RecordError records an actionable error to the errors table.

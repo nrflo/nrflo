@@ -11,7 +11,11 @@ import (
 // Highlight only persisted tool text; never execute commands or read file paths.
 func highlightSyntax(text, filename string, base lipgloss.Style) string {
 	text = expandTabs(previewText(text))
-	lexer := lexers.Match(filename)
+	return highlightWith(lexers.Match(filename), text, base)
+}
+
+// highlightWith colors text with lexer's tokens; nil lexer → base only.
+func highlightWith(lexer chroma.Lexer, text string, base lipgloss.Style) string {
 	if lexer == nil {
 		return renderStyledText(base, text)
 	}

@@ -128,7 +128,7 @@ func (m *model) liveRegionView(maxLines int) string {
 	}
 	for _, id := range m.deltaOrder {
 		if text := m.deltas[id]; text != "" {
-			parts = append(parts, assistantStyle.Render(fitWidth(text, m.contentWidth())))
+			parts = append(parts, renderStreamingMarkdown(text, m.contentWidth()))
 		}
 	}
 	if m.thinking != "" {

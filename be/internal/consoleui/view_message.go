@@ -19,6 +19,12 @@ func renderMessageBody(message Message, width int) string {
 	if isToolMessage(message.Category) {
 		return renderToolMessage(message, width)
 	}
+	if isAssistantProse(message.Category) {
+		if content := strings.TrimSpace(message.Content); content != "" {
+			return renderMarkdown(content, width)
+		}
+		return ""
+	}
 	content := preRender(message)
 	if content == "" {
 		return ""
@@ -50,6 +56,12 @@ func preRender(message Message) string {
 		// glamour pipeline's TrimSpace on its rendered document.
 		return strings.TrimSpace(message.Content)
 	}
+}
+
+// isAssistantProse: model text rows (agent_messages default category) are
+// markdown and render through renderMarkdown.
+func isAssistantProse(category string) bool {
+	return category == "text" || category == ""
 }
 
 // splitToolRow splits a "[Name] rest" row into its bracketed name and trimmed

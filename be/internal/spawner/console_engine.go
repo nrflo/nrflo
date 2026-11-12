@@ -77,6 +77,10 @@ type ConsoleEngine interface {
 	// or adopt the session leaves a conversation that looks healthy and can do
 	// nothing — so only a bridged engine needs the console watchdog.
 	UsesToolBridge() bool
+	// BackgroundTasks counts background commands the conversation started
+	// that have not reported back yet. Rotation waits while it is non-zero,
+	// since a replaced CLI process kills them and drops their callback.
+	BackgroundTasks() int
 	// Stop tears down the engine: cancels the run context, closes the
 	// underlying client/process, and closes the Events channel.
 	Stop()

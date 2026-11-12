@@ -16,6 +16,10 @@ var ErrNoRotationDigest = errors.New("no conversation digest to seed a rotation 
 // flight, or the replacement engine failed to build/start).
 var ErrRotationFailed = errors.New("console rotation failed")
 
+// ErrBackgroundTasksRunning: rotating replaces the CLI process, which would
+// kill the chat's running background commands and drop their callbacks.
+var ErrBackgroundTasksRunning = errors.New("background commands are still running; rotate after they report back")
+
 // RotateResult reports the estimated context before and after a rotation.
 type RotateResult struct {
 	TokensBefore int `json:"tokens_before"`
@@ -31,6 +35,9 @@ func (s *ChatService) RotateNow(sid string) (RotateResult, error) {
 	sess, ok := s.get(sid)
 	if !ok {
 		return RotateResult{}, ErrChatSessionNotFound
+	}
+	if sess.getEngine().BackgroundTasks() > 0 {
+		return RotateResult{}, ErrBackgroundTasksRunning
 	}
 	if err := sess.beginTurn(); err != nil {
 		return RotateResult{}, err

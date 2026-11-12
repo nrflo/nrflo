@@ -54,6 +54,7 @@ type fakeConsoleEngine struct {
 	// noToolBridge makes the fake report UsesToolBridge false (the api
 	// engine's in-process tool shape).
 	noToolBridge bool
+	bgTasks      int
 }
 
 type fakeAnswerCall struct {
@@ -103,6 +104,18 @@ func (f *fakeEngineFactory) last() *fakeConsoleEngine {
 }
 
 func (f *fakeConsoleEngine) Name() string { return "fake" }
+
+func (f *fakeConsoleEngine) BackgroundTasks() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.bgTasks
+}
+
+func (f *fakeConsoleEngine) setBackgroundTasks(n int) {
+	f.mu.Lock()
+	f.bgTasks = n
+	f.mu.Unlock()
+}
 
 // UsesToolBridge defaults to true (the claude/codex shape the tool-surface
 // watchdog guards); a test flips noToolBridge to take the api engine branch.

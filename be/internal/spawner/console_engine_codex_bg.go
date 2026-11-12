@@ -77,3 +77,40 @@ func (e *codexEngine) flushBackgroundLocked() {
 		e.mu.Unlock()
 	}()
 }
+
+// trackExecLocked keeps the set of commandExecution items started but not
+// completed; once a turn ends, whatever remains runs in the background.
+// Caller holds e.mu.
+func (e *codexEngine) trackExecLocked(env rpcEnvelope) {
+	if env.Method != "item/started" && env.Method != "item/completed" {
+		return
+	}
+	var p struct {
+		Item struct {
+			ID   string `json:"id"`
+			Type string `json:"type"`
+		} `json:"item"`
+	}
+	if json.Unmarshal(env.Params, &p) != nil || p.Item.Type != "commandExecution" || p.Item.ID == "" {
+		return
+	}
+	if env.Method == "item/completed" {
+		delete(e.execRunning, p.Item.ID)
+		return
+	}
+	if e.execRunning == nil {
+		e.execRunning = map[string]struct{}{}
+	}
+	e.execRunning[p.Item.ID] = struct{}{}
+}
+
+// BackgroundTasks counts commands still running outside a turn plus
+// completions whose notification turn has not been sent yet.
+func (e *codexEngine) BackgroundTasks() int {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.turnActive {
+		return len(e.bgPending)
+	}
+	return len(e.execRunning) + len(e.bgPending)
+}

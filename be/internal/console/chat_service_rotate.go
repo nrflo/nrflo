@@ -24,7 +24,7 @@ import (
 // context signal yet, or the policy does not fire (disabled, under
 // threshold, not idle, min-interval/max-per-session/boundary-window gates).
 func (s *ChatService) maybeRotate(sess *chatSession) bool {
-	if s.deps.Pool == nil {
+	if s.deps.Pool == nil || sess.getEngine().BackgroundTasks() > 0 {
 		return false
 	}
 	digest, err := repo.NewRefineryDigestRepo(s.deps.Pool, s.deps.Clock).Get(sess.id)

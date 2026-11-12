@@ -69,3 +69,7 @@ A bridged engine's nrflo tools arrive only over the `agent mcp-external` bridge,
 ## API engine
 
 The third engine, `api`, has no CLI/PTY: `ChatDeps.Tools` injects the console tool profile (`BuildRegistry`/`Specs`/`NewToolEnv`) into `spawner.EngineDeps.API` unconditionally in `Create`, so claude/codex simply ignore it. Both resolvers use `ModelService.Get`: CLI validates provider↔engine and reads CLI fields (unknown IDs pass through raw), while API rejects unknown/disabled rows or an empty `api_model`. When `api_native_tools_enabled` is on (default off) and the chat has a workdir, the api engine additionally offers approval-gated native file/bash tools (mutation jailed to the workdir; reads workdir-relative but unrestricted); off, it has no local tools and registers no approvals.
+
+## Manual rotation
+
+`RotateNow` (`chat_service_rotate_manual.go`, `POST .../rotate`, console `/rotate`) runs the auto-rotation's `rotate` on demand below threshold: it holds the turn, forces a refinery fold (`ForceConsoleFold`: bypasses the fold-start gate and folds the whole history when no sidecar runs, so a missing digest is created), and refuses only if no digest results. `rotate` marks the swapped-out engine retired so that engine's pump skips teardown (`chat_session_rotate.go`), and pushes `context_left=100`. Both auto and manual rotation are held while `ConsoleEngine.BackgroundTasks()` > 0 (manual returns `ErrBackgroundTasksRunning`, 409): a replaced CLI process would kill the chat's background commands and drop their callbacks.

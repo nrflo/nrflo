@@ -110,7 +110,14 @@ func (e *claudeEngine) processTranscriptLine(line []byte) {
 			Content json.RawMessage `json:"content"`
 		} `json:"message"`
 	}
-	if json.Unmarshal(line, &entry) != nil || entry.Type != "assistant" {
+	if json.Unmarshal(line, &entry) != nil {
+		return
+	}
+	if entry.Type == "user" {
+		e.trackBackgroundUserLine(entry.Message.Content)
+		return
+	}
+	if entry.Type != "assistant" {
 		return
 	}
 	e.mu.Lock()

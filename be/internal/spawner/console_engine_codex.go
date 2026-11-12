@@ -42,6 +42,7 @@ type codexEngine struct {
 	seededContext string
 	firstTurnSent bool
 	bgPending     []string
+	execRunning   map[string]struct{}
 
 	events       chan EngineEvent
 	loopDone     chan struct{}

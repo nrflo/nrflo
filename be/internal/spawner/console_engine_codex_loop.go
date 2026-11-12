@@ -57,6 +57,7 @@ func (e *codexEngine) runLoop(ctx context.Context) {
 			}
 			e.mu.Lock()
 			bgText, bg := backgroundCompletion(n, e.turnID, e.turnActive)
+			e.trackExecLocked(n)
 			e.mu.Unlock()
 			sig := dispatchAppServerEvent(e.spec.SessionID, n, e.sink, e.spec.MaxContext, e.emit)
 			e.mu.Lock()

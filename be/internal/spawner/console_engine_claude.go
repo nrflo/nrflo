@@ -53,6 +53,7 @@ type claudeEngine struct {
 	turnActive       bool
 	turnAcknowledged bool
 	turnTextSeen     bool
+	bgTasks          map[string]struct{}
 	bootstrapped     bool
 	transcriptOffset int64
 

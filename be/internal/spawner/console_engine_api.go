@@ -91,6 +91,10 @@ func (e *apiConsoleEngine) Name() string { return "api" }
 // in-process, so there is no bridge that can fail to come up.
 func (e *apiConsoleEngine) UsesToolBridge() bool { return false }
 
+// BackgroundTasks: the console api ToolEnv wires no FSSession, so bash
+// run_in_background is unavailable here.
+func (e *apiConsoleEngine) BackgroundTasks() int { return 0 }
+
 // Start gates api_mode_enabled (mirrors spawner_prepare.go's autonomous
 // api_mode_disabled gate — a runtime toggle read fresh here, not at server
 // boot), resolves the provider, and builds the Conversation. No process, no

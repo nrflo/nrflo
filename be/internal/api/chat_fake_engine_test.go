@@ -67,6 +67,7 @@ func (f *fakeEngineFactory) last() *fakeConsoleEngine {
 func (f *fakeConsoleEngine) Name() string { return "fake" }
 
 func (f *fakeConsoleEngine) UsesToolBridge() bool { return true }
+func (f *fakeConsoleEngine) BackgroundTasks() int { return 0 }
 
 func (f *fakeConsoleEngine) Start(_ context.Context, spec spawner.EngineSpec) error {
 	f.mu.Lock()

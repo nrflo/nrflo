@@ -25,7 +25,7 @@ func (s *Server) handleRotateConsoleChat(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusNotFound, "console chat session not live")
 	case errors.Is(err, spawner.ErrTurnActive):
 		writeError(w, http.StatusConflict, "a turn is in progress; rotate when idle")
-	case errors.Is(err, console.ErrNoRotationDigest):
+	case errors.Is(err, console.ErrNoRotationDigest), errors.Is(err, console.ErrBackgroundTasksRunning):
 		writeError(w, http.StatusConflict, err.Error())
 	default:
 		writeError(w, http.StatusInternalServerError, err.Error())

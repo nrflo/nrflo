@@ -188,13 +188,14 @@ func (e *claudeEngine) Start(ctx context.Context, spec EngineSpec) error {
 		return fmt.Errorf("claude console engine: trust work dir: %w", err)
 	}
 
+	env := consoleClaudeEnv(spec.Env)
 	e.pty.RegisterLaunch(spec.SessionID, ptyPkg.Launch{
 		Command: "claude",
 		Args:    args,
-		Env:     spec.Env,
+		Env:     env,
 		Dir:     spec.WorkDir,
 	})
-	sess, err := e.pty.Create(spec.SessionID, spec.WorkDir, spec.Env)
+	sess, err := e.pty.Create(spec.SessionID, spec.WorkDir, env)
 	if err != nil {
 		_ = os.RemoveAll(tempDir)
 		return fmt.Errorf("claude console engine: create PTY session: %w", err)

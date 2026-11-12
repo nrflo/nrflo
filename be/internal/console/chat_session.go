@@ -158,6 +158,14 @@ func (c *chatSession) beginTurn() error {
 	return nil
 }
 
+// markRunning records a turn the engine started on its own (e.g. a
+// background-task callback), so mid-turn messages steer instead of colliding.
+func (c *chatSession) markRunning() {
+	c.mu.Lock()
+	c.turn = turnRunning
+	c.mu.Unlock()
+}
+
 // guardIdle reports spawner.ErrTurnActive when a turn is already in flight,
 // WITHOUT transitioning state — unlike beginTurn, used by an invoke, which
 // never starts a model turn and so must not flip idle->running.

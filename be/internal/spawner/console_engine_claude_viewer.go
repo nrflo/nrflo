@@ -83,7 +83,7 @@ func (e *claudeEngine) NotifyUserPrompt(prompt string) (own bool) {
 	e.mu.Lock()
 	text := e.pendingEcho
 	if text == "" || unwrapPastedPrompt(prompt) != strings.TrimSpace(text) {
-		e.mu.Unlock()
+		e.adoptForeignTurnLocked()
 		return false
 	}
 	ack := e.promptAck
@@ -105,6 +105,23 @@ func (e *claudeEngine) NotifyUserPrompt(prompt string) (own bool) {
 		close(ack)
 	}
 	return true
+}
+
+// adoptForeignTurnLocked tracks a turn the CLI started on its own while idle
+// (a background-task <task-notification> callback, or a prompt typed into an
+// attached terminal) so its Stop hook pairs with an EventTurnStarted. Must be
+// called with e.mu held; releases it.
+func (e *claudeEngine) adoptForeignTurnLocked() {
+	if e.turnActive || e.promptAck != nil {
+		e.mu.Unlock()
+		return
+	}
+	e.turnActive = true
+	e.turnAcknowledged = true
+	e.turnTextSeen = false
+	sessionID := e.spec.SessionID
+	e.mu.Unlock()
+	e.emit(EngineEvent{Type: EventTurnStarted, SessionID: sessionID})
 }
 
 // unwrapPastedPrompt undoes Claude's UserPromptSubmit rendering of a

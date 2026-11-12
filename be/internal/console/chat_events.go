@@ -72,6 +72,7 @@ func pumpChatEvents(pool *db.Pool, clk clock.Clock, wsHub *ws.Hub, sess *chatSes
 			})
 
 		case spawner.EventTurnStarted:
+			sess.markRunning()
 			pushSessionEvent(wsHub, sess.id, sess.projectID, ws.EventConsoleChatTurn, map[string]interface{}{"state": "running"})
 
 		case spawner.EventTurnCompleted:

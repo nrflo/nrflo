@@ -55,8 +55,14 @@ func (e *codexEngine) runLoop(ctx context.Context) {
 				e.onServerRequestResolved(n.Params)
 				continue
 			}
+			e.mu.Lock()
+			bgText, bg := backgroundCompletion(n, e.turnID, e.turnActive)
+			e.mu.Unlock()
 			sig := dispatchAppServerEvent(e.spec.SessionID, n, e.sink, e.spec.MaxContext, e.emit)
 			e.mu.Lock()
+			if bg {
+				e.queueBackgroundCompletion(bgText)
+			}
 			if sig.turnStarted {
 				e.turnActive = true
 			}
@@ -64,6 +70,7 @@ func (e *codexEngine) runLoop(ctx context.Context) {
 				e.turnActive = false
 				e.turnID = ""
 			}
+			e.flushBackgroundLocked()
 			e.mu.Unlock()
 		}
 	}

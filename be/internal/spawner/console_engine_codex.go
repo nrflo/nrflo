@@ -41,6 +41,7 @@ type codexEngine struct {
 	systemPrompt  string
 	seededContext string
 	firstTurnSent bool
+	bgPending     []string
 
 	events       chan EngineEvent
 	loopDone     chan struct{}
@@ -119,7 +120,9 @@ func (e *codexEngine) Start(ctx context.Context, spec EngineSpec) error {
 	}
 	_ = client.notify("initialized", nil)
 
-	resp, err := client.call(runCtx, "thread/start", threadStartParams(spec.Model, spec.WorkDir, spec.Sandbox, spec.ApprovalPolicy))
+	startParams := threadStartParams(spec.Model, spec.WorkDir, spec.Sandbox, spec.ApprovalPolicy)
+	startParams["developerInstructions"] = codexBackgroundGuidance
+	resp, err := client.call(runCtx, "thread/start", startParams)
 	if err != nil {
 		cancel()
 		client.close()

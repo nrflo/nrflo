@@ -27,9 +27,7 @@ func (s *ChatService) engineExited(sess *chatSession) {
 	if !ok {
 		return
 	}
-	if s.deps.RefineryMgr != nil {
-		s.deps.RefineryMgr.Stop(sid)
-	}
+	go s.closeRefinery(sid, sess.ProjectID())
 	spawner.FinalizeSessionCost(sid)
 	spawner.DropProactiveRestartState(sid)
 	dropToolSurface(sid)
@@ -51,9 +49,7 @@ func (s *ChatService) Close(sid string) error {
 		return ErrChatSessionNotFound
 	}
 	sess.getEngine().Stop()
-	if s.deps.RefineryMgr != nil {
-		s.deps.RefineryMgr.Stop(sid)
-	}
+	go s.closeRefinery(sid, sess.ProjectID())
 	spawner.FinalizeSessionCost(sid)
 	spawner.DropProactiveRestartState(sid)
 	dropToolSurface(sid)

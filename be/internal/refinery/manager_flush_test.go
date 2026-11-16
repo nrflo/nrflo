@@ -144,3 +144,28 @@ func TestManager_Flush_AfterStopIsPromptNoop(t *testing.T) {
 		t.Fatal("Flush after Stop did not return promptly (possible deadlock)")
 	}
 }
+
+// TestManager_Stop_FinalFoldBypassesGate verifies Stop's final fold runs even
+// above the console fold-start threshold, so a barely-used chat still leaves
+// a digest for revive.
+func TestManager_Stop_FinalFoldBypassesGate(t *testing.T) {
+	mgr, _ := newTestManager(t)
+	sessionID, projectID := "sess-stop-force", "proj-stop-force"
+	seedConsoleChatSession(t, mgr.pool, sessionID, projectID)
+	if _, err := mgr.pool.Exec(`UPDATE agent_sessions SET context_left = NULL WHERE id = ?`, sessionID); err != nil {
+		t.Fatalf("clear context_left: %v", err)
+	}
+	mgr.Start(sessionID, projectID)
+	mgr.OnEvent(&ws.Event{Type: ws.EventFindingsUpdated, ProjectID: projectID})
+	settle(50 * time.Millisecond)
+
+	if !mgr.Stop(sessionID) {
+		t.Fatal("Stop on a started session = false, want true")
+	}
+	if got := foldCount(t, mgr, sessionID); got != 1 {
+		t.Errorf("fold_count after Stop above gate = %d, want 1", got)
+	}
+	if mgr.Stop(sessionID) {
+		t.Error("second Stop = true, want false for an already-stopped session")
+	}
+}

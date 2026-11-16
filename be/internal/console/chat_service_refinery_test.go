@@ -1,9 +1,7 @@
 package console
 
 import (
-	"context"
 	"path/filepath"
-	"sync"
 	"testing"
 	"time"
 
@@ -15,86 +13,6 @@ import (
 	"be/internal/ws"
 )
 
-// fakeRefineryLifecycle records Start/Stop/Flush calls so tests can assert
-// ChatService's wiring without a real refinery.Manager.
-type fakeRefineryLifecycle struct {
-	mu      sync.Mutex
-	started []string // sessionID
-	stopped []string // sessionID
-	flushed []string // sessionID
-	touched []string // sessionID
-
-	// onFlush, when set, is invoked outside the lock on every Flush call so a
-	// test can simulate "the flush folded a digest" (e.g. upserting into
-	// refinery_digests) without a real sidecar.
-	onFlush func(sessionID string)
-	// onFold mirrors onFlush for ForceConsoleFold.
-	onFold func(sessionID string)
-	folded []string // sessionID
-}
-
-func (f *fakeRefineryLifecycle) Start(sessionID, projectID string) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.started = append(f.started, sessionID)
-}
-
-func (f *fakeRefineryLifecycle) Stop(sessionID string) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.stopped = append(f.stopped, sessionID)
-}
-
-func (f *fakeRefineryLifecycle) Flush(ctx context.Context, sessionID string) {
-	f.mu.Lock()
-	f.flushed = append(f.flushed, sessionID)
-	f.mu.Unlock()
-	if f.onFlush != nil {
-		f.onFlush(sessionID)
-	}
-}
-
-func (f *fakeRefineryLifecycle) ForceConsoleFold(ctx context.Context, sessionID, projectID string) {
-	f.mu.Lock()
-	f.folded = append(f.folded, sessionID)
-	f.mu.Unlock()
-	if f.onFold != nil {
-		f.onFold(sessionID)
-	}
-}
-
-func (f *fakeRefineryLifecycle) Touch(sessionID string) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.touched = append(f.touched, sessionID)
-}
-
-func (f *fakeRefineryLifecycle) touchCount() int {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return len(f.touched)
-}
-
-func (f *fakeRefineryLifecycle) startCount() int {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return len(f.started)
-}
-
-func (f *fakeRefineryLifecycle) stopCount() int {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return len(f.stopped)
-}
-
-func (f *fakeRefineryLifecycle) flushCount() int {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return len(f.flushed)
-}
-
-// newChatTestServiceWithRefinery mirrors newChatTestService but wires a
-// caller-supplied RefineryLifecycle (nil-able) into ChatDeps, so lifecycle
 // tests can assert Start/Stop calls without a real refinery.Manager/DB fold.
 func newChatTestServiceWithRefinery(t *testing.T, mgr RefineryLifecycle) (*ChatService, *db.Pool, *ws.Hub, *fakeEngineFactory) {
 	t.Helper()
@@ -148,16 +66,14 @@ func TestChatService_RefineryEnabled_StartsOnCreateAndStopsOnClose(t *testing.T)
 	if err := svc.Close(sid); err != nil {
 		t.Fatalf("Close: %v", err)
 	}
+	mgr.waitForStop(t)
 	if mgr.stopCount() != 1 {
 		t.Errorf("Stop calls after Close = %d, want 1", mgr.stopCount())
 	}
 }
 
 // TestChatService_RefineryDisabled_NeverStarts verifies a disabled chat never
-// starts a sidecar. Close still issues an unconditional Stop when a
-// RefineryMgr is wired at all (relying on RefineryLifecycle.Stop being a
-// documented no-op for a session that was never Started, mirroring
-// refinery.Manager.Stop) — so Stop firing here is not a fold ever having run.
+// starts a sidecar.
 func TestChatService_RefineryDisabled_NeverStarts(t *testing.T) {
 	t.Parallel()
 	mgr := &fakeRefineryLifecycle{}
@@ -171,8 +87,19 @@ func TestChatService_RefineryDisabled_NeverStarts(t *testing.T) {
 		t.Errorf("Start calls after Create(refineryEnabled=false) = %d, want 0", mgr.startCount())
 	}
 
+	folded := make(chan string, 1)
+	mgr.onFold = func(sessionID string) { folded <- sessionID }
 	if err := svc.Close(sid); err != nil {
 		t.Fatalf("Close: %v", err)
+	}
+	// No sidecar to fold on Stop, so close forces a one-off fold for revive.
+	select {
+	case got := <-folded:
+		if got != sid {
+			t.Errorf("ForceConsoleFold session = %q, want %q", got, sid)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("close of a refinery-off chat never forced a fold")
 	}
 }
 
@@ -214,6 +141,7 @@ func TestChatService_RefineryStop_FiresOnEngineExit(t *testing.T) {
 	ch := subscribeChatSession(t, hub, sid)
 	eng.Stop() // the engine dies on its own — nobody called Close
 	waitForChatTurnState(t, ch, "idle", 2*time.Second)
+	mgr.waitForStop(t)
 
 	if mgr.stopCount() != 1 {
 		t.Errorf("Stop calls after engine exit = %d, want 1", mgr.stopCount())

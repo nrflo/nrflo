@@ -12,7 +12,9 @@ import (
 // lifecycle contract.
 type RefineryLifecycle interface {
 	Start(sessionID, projectID string)
-	Stop(sessionID string)
+	// Stop tears sessionID's sidecar down after a gate-bypassing final fold;
+	// false when no sidecar was running.
+	Stop(sessionID string) bool
 	// Flush requests a bounded, best-effort synchronous fold of sessionID's
 	// buffered events. No-op for a session that was never Started.
 	Flush(ctx context.Context, sessionID string)
@@ -45,4 +47,17 @@ func (s *ChatService) refineryEffective(paramEnabled, profileDefault bool) bool 
 	}
 	val, _ := service.NewGlobalSettingsService(s.deps.Pool, s.deps.Clock).Get("refinery_enabled")
 	return val == "true"
+}
+
+// closeRefinery writes a close-time digest so a revived chat is seeded with
+// the conversation: a running sidecar folds on Stop, a chat without one
+// (refinery off) gets a forced one-off fold. Blocking — callers run it in a
+// goroutine.
+func (s *ChatService) closeRefinery(sid, projectID string) {
+	if s.deps.RefineryMgr == nil {
+		return
+	}
+	if !s.deps.RefineryMgr.Stop(sid) {
+		s.forceFoldRefinery(sid, projectID)
+	}
 }

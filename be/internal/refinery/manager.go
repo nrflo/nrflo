@@ -15,12 +15,11 @@ import (
 	"be/internal/ws"
 )
 
-// consoleStopFoldTimeout bounds Manager.Stop's synchronous final fold. It is
-// deliberately tighter than the autonomous stopFoldTimeout (20s) because
-// console Stop runs inline on the HTTP chat-close path and, via
-// engineExited, BEFORE pumpChatEvents' terminal console_chat.turn state=idle
-// push (be/internal/console/chat_events.go:45-55).
-const consoleStopFoldTimeout = 10 * time.Second
+// consoleStopFoldTimeout bounds Manager.Stop's forced final fold. A chat that
+// never crossed the fold-start gate gets its first fold here, covering the
+// whole conversation, so it gets the same room as a manual-rotation fold;
+// console callers run Stop off the request path.
+const consoleStopFoldTimeout = 90 * time.Second
 
 // relevantEventTypes are the WS event types a sidecar folds on; every other
 // broadcast is ignored before it ever reaches a per-session channel.
@@ -154,9 +153,10 @@ func (m *Manager) Start(sessionID, projectID string) {
 	sc.run()
 }
 
-// Stop tears a session's sidecar down. Idempotent — unknown session id is a
-// no-op.
-func (m *Manager) Stop(sessionID string) {
+// Stop tears a session's sidecar down after a final fold that bypasses the
+// fold-start gate, so a later revive is seeded even from a barely-used chat.
+// Returns false (and does nothing) for an unknown session id.
+func (m *Manager) Stop(sessionID string) bool {
 	m.mu.Lock()
 	sc, ok := m.sidecars[sessionID]
 	if ok {
@@ -170,11 +170,12 @@ func (m *Manager) Stop(sessionID string) {
 	}
 	m.mu.Unlock()
 	if ok {
-		ctx, cancel := context.WithTimeout(context.Background(), consoleStopFoldTimeout)
+		ctx, cancel := context.WithTimeout(withForcedFold(context.Background()), consoleStopFoldTimeout)
 		sc.flush(ctx)
 		cancel()
 		sc.stop()
 	}
+	return ok
 }
 
 // Flush requests a bounded synchronous final fold of sessionID's buffered

@@ -12,7 +12,7 @@ import (
 )
 
 // TestCodexEngine_Start_ThreadStartYolo asserts EngineSpec.Yolo=true drives
-// thread/start with approvalPolicy="never" and sandbox="workspace-write".
+// thread/start with approvalPolicy="never" and sandbox="danger-full-access".
 func TestCodexEngine_Start_ThreadStartYolo(t *testing.T) {
 	sink := &testSink{}
 	paramsCh := make(chan json.RawMessage, 1)
@@ -39,8 +39,8 @@ func TestCodexEngine_Start_ThreadStartYolo(t *testing.T) {
 	if p.ApprovalPolicy != "never" {
 		t.Errorf("thread/start approvalPolicy = %q, want never", p.ApprovalPolicy)
 	}
-	if p.Sandbox != "workspace-write" {
-		t.Errorf("thread/start sandbox = %q, want workspace-write", p.Sandbox)
+	if p.Sandbox != "danger-full-access" {
+		t.Errorf("thread/start sandbox = %q, want danger-full-access", p.Sandbox)
 	}
 }
 

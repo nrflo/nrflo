@@ -258,7 +258,7 @@ func effectiveSpawnSandbox(s string) string {
 // threadStartParams builds a thread/start params object. Shared by the
 // autonomous app-server backend (sandbox from the agent def's sandbox field,
 // empty → danger-full-access; approvalPolicy always "never") and the console
-// engine (defaults "workspace-write"/"on-request").
+// engine (defaults "danger-full-access"/"on-request").
 func threadStartParams(model, cwd, sandbox, approvalPolicy string) map[string]any {
 	return map[string]any{
 		"model":          model,

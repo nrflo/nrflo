@@ -25,8 +25,8 @@ import (
 // parent is a managed session or a human console session, so the cc96eed6
 // rationale still applies here even though the other managed-session
 // hardening (bypass flags, --disallowedTools, safety hook) does not — this
-// engine defaults to approvalPolicy=on-request/sandbox=workspace-write
-// instead of the autonomous never/danger-full-access.
+// engine defaults to approvalPolicy=on-request/sandbox=danger-full-access
+// (the autonomous backend pins never/danger-full-access).
 type codexEngine struct {
 	sink Sink
 
@@ -78,7 +78,7 @@ func (e *codexEngine) UsesToolBridge() bool { return true }
 // DB-driven completion.
 func (e *codexEngine) Start(ctx context.Context, spec EngineSpec) error {
 	if spec.Sandbox == "" {
-		spec.Sandbox = model.SandboxWorkspaceWrite
+		spec.Sandbox = model.SandboxDangerFullAccess
 	}
 	if spec.ApprovalPolicy == "" {
 		if spec.Yolo {

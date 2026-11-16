@@ -26,7 +26,7 @@ type EngineSpec struct {
 	MaxContext      int
 	Env             []string
 	ApprovalPolicy  string // e.g. "on-request"; engine-specific default when empty
-	Sandbox         string // e.g. "workspace-write"; engine-specific default when empty
+	Sandbox         string // e.g. "read-only"; engine-specific default when empty
 	// Yolo auto-approves console tool calls: claude/api short-circuit their
 	// RequestApproval/requestToolApproval to allow, codex starts its thread
 	// with approvalPolicy="never". Resolved once at chat create (and on

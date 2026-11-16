@@ -34,8 +34,8 @@ func TestCodexEngine_Start_HandshakeOrder(t *testing.T) {
 }
 
 // TestCodexEngine_Start_ThreadStartDefaults asserts the console engine's
-// thread/start defaults to sandbox=workspace-write/approvalPolicy=on-request
-// when EngineSpec leaves them empty (the autonomous backend instead pins
+// thread/start defaults to sandbox=danger-full-access/approvalPolicy=on-request
+// when EngineSpec leaves them empty (the autonomous backend pins
 // danger-full-access/never — see TestCodexEngine_AutonomousThreadStartUnchanged).
 func TestCodexEngine_Start_ThreadStartDefaults(t *testing.T) {
 	sink := &testSink{}
@@ -59,8 +59,8 @@ func TestCodexEngine_Start_ThreadStartDefaults(t *testing.T) {
 		ApprovalPolicy string `json:"approvalPolicy"`
 	}
 	_ = json.Unmarshal(params, &p)
-	if p.Sandbox != "workspace-write" || p.ApprovalPolicy != "on-request" {
-		t.Errorf("thread/start params = %+v, want sandbox=workspace-write approvalPolicy=on-request", p)
+	if p.Sandbox != "danger-full-access" || p.ApprovalPolicy != "on-request" {
+		t.Errorf("thread/start params = %+v, want sandbox=danger-full-access approvalPolicy=on-request", p)
 	}
 }
 

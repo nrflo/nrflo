@@ -26,12 +26,12 @@ func TestThreadStartParams_AutonomousLiterals(t *testing.T) {
 }
 
 // TestThreadStartParams_ConsoleEngineDefaults pins the console engine's
-// default wire shape (sandbox=workspace-write, approvalPolicy=on-request),
-// distinct from the autonomous backend's never/danger-full-access.
+// default wire shape (sandbox=danger-full-access, approvalPolicy=on-request),
+// distinct from the autonomous backend's never approval policy.
 func TestThreadStartParams_ConsoleEngineDefaults(t *testing.T) {
-	params := threadStartParams("gpt-5-codex", "/work", "workspace-write", "on-request")
-	if params["sandbox"] != "workspace-write" || params["approvalPolicy"] != "on-request" {
-		t.Errorf("threadStartParams() = %+v, want sandbox=workspace-write approvalPolicy=on-request", params)
+	params := threadStartParams("gpt-5-codex", "/work", "danger-full-access", "on-request")
+	if params["sandbox"] != "danger-full-access" || params["approvalPolicy"] != "on-request" {
+		t.Errorf("threadStartParams() = %+v, want sandbox=danger-full-access approvalPolicy=on-request", params)
 	}
 }
 

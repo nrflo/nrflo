@@ -140,11 +140,11 @@ describe('AgentLogDetail - validation category', () => {
     expect(screen.queryByText('error occurred')).not.toBeInTheDocument()
   })
 
-  it('validation row has border-l-destructive styling', async () => {
+  it('failed validation exit row has border-l-destructive styling', async () => {
     vi.mocked(ticketsApi.getSessionMessages).mockResolvedValue({
       session_id: 'session-1',
       messages: [
-        { content: 'validation output', category: 'validation', created_at: '2026-01-01T00:00:10Z' },
+        { content: 'exit=1 (2s)', category: 'validation', created_at: '2026-01-01T00:00:10Z' },
       ],
       total: 1,
     })

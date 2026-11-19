@@ -3,11 +3,11 @@ import { render, screen } from '@testing-library/react'
 import { MessageTableRow } from './MessageTableRow'
 import type { MessageWithTime } from '@/types/workflow'
 
-function renderRow(msg: MessageWithTime) {
+function renderRow(msg: MessageWithTime, validationFailed?: boolean) {
   return render(
     <table>
       <tbody>
-        <MessageTableRow msg={msg} />
+        <MessageTableRow msg={msg} validationFailed={validationFailed} />
       </tbody>
     </table>
   )
@@ -67,5 +67,35 @@ describe('MessageTableRow', () => {
 
     expect(screen.getByText('Thinking')).toBeInTheDocument()
     expect(screen.getByText('pondering').className).toContain('italic')
+  })
+
+  describe('validation rows', () => {
+    const val = (content: string) => makeMessage({ category: 'validation', content })
+
+    it('styles exit=0 emerald with an emerald badge', () => {
+      renderRow(val('exit=0 (12ms)'))
+      const cls = screen.getByTestId('message-row').className
+      expect(cls).toContain('border-l-emerald-500')
+      expect(cls).toContain('bg-emerald-50/50')
+      expect(cls).not.toContain('destructive')
+      expect(screen.getByText('Validation').className).toContain('emerald')
+    })
+
+    it.each(['exit=2 (3s)', 'exit=-1 (5m0s)'])('styles %s destructive', (content) => {
+      renderRow(val(content))
+      expect(screen.getByTestId('message-row').className).toContain('border-l-destructive')
+      expect(screen.getByText('Validation').className).toContain('destructive')
+    })
+
+    it('uses the validationFailed prop for `$` rows', () => {
+      const { unmount } = renderRow(val('$ make test-ui'), false)
+      expect(screen.getByTestId('message-row').className).toContain('border-l-emerald-500')
+      unmount()
+      const second = renderRow(val('$ make test-ui'))
+      expect(screen.getByTestId('message-row').className).toContain('border-l-emerald-500')
+      second.unmount()
+      renderRow(val('$ make test-ui'), true)
+      expect(screen.getByTestId('message-row').className).toContain('border-l-destructive')
+    })
   })
 })

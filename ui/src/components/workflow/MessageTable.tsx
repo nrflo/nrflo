@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { MessageSquare } from 'lucide-react'
 import { Table, TableHeader, TableBody, TableRow, TableHead } from '@/components/ui/Table'
 import { MessageTableRow } from './MessageTableRow'
+import { pairValidationFailures } from './validationStatus'
 import { cn } from '@/lib/utils'
 import type { MessageCategory, MessageWithTime } from '@/types/workflow'
 
@@ -44,6 +45,7 @@ export function MessageTable({ filteredMessages, categoryFilter, setCategoryFilt
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE)
   const total = filteredMessages.length
   const hiddenCount = Math.max(0, total - visibleCount)
+  const failuresByIndex = useMemo(() => pairValidationFailures(filteredMessages), [filteredMessages])
 
   // Newest first; key rows by their position in the original (append-only)
   // order so an appended message doesn't re-key every existing row.
@@ -98,7 +100,7 @@ export function MessageTable({ filteredMessages, categoryFilter, setCategoryFilt
         </TableHeader>
         <TableBody>
           {rows.map(({ msg, originalIndex }) => (
-            <MessageTableRow key={originalIndex} msg={msg} />
+            <MessageTableRow key={originalIndex} msg={msg} validationFailed={failuresByIndex.get(originalIndex)} />
           ))}
         </TableBody>
       </Table>

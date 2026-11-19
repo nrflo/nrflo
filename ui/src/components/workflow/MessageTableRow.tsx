@@ -4,17 +4,20 @@ import { parseToolName, ToolBadge } from './LogMessage'
 import { cn } from '@/lib/utils'
 import type { MessageWithTime } from '@/types/workflow'
 import { formatTime } from './MessageTable'
+import { exitLineFailed } from './validationStatus'
 
 interface MessageTableRowProps {
   msg: MessageWithTime
+  validationFailed?: boolean
 }
 
-function MessageTableRowInner({ msg }: MessageTableRowProps) {
+function MessageTableRowInner({ msg, validationFailed }: MessageTableRowProps) {
   const { toolName, rest } = parseToolName(msg.content)
   const isUserInput = msg.category === 'user_input'
   const isError = msg.category === 'error'
   const isResult = msg.category === 'result'
   const isValidation = msg.category === 'validation'
+  const validationFailedNow = isValidation && (exitLineFailed(msg.content) || validationFailed === true)
   const isThinking = msg.category === 'thinking'
   const isTaskNotification = msg.category === 'task_notification'
   const isSystemNotice = msg.category === 'system_notice'
@@ -27,7 +30,8 @@ function MessageTableRowInner({ msg }: MessageTableRowProps) {
         isUserInput && "border-l-4 border-l-primary bg-primary/5 dark:bg-primary/10",
         isError && "border-l-4 border-l-destructive bg-destructive/5 dark:bg-destructive/10",
         isResult && "border-l-4 border-l-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20",
-        isValidation && "border-l-4 border-l-destructive bg-destructive/5 dark:bg-destructive/10",
+        isValidation && !validationFailedNow && "border-l-4 border-l-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20",
+        validationFailedNow && "border-l-4 border-l-destructive bg-destructive/5 dark:bg-destructive/10",
         isTaskNotification && "border-l-4 border-l-indigo-400 bg-indigo-50/30 dark:bg-indigo-950/20",
         isSystemTurn && "border-l-4 border-l-muted-foreground/40 bg-muted/30",
       )}
@@ -50,7 +54,12 @@ function MessageTableRowInner({ msg }: MessageTableRowProps) {
             Result
           </span>
         ) : isValidation ? (
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold mr-1.5 shrink-0 bg-destructive/10 text-destructive border border-destructive/40">
+          <span className={cn(
+            'inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold mr-1.5 shrink-0',
+            validationFailedNow
+              ? 'bg-destructive/10 text-destructive border border-destructive/40'
+              : 'bg-emerald-100 text-emerald-700 border border-emerald-300 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-700',
+          )}>
             Validation
           </span>
         ) : isThinking ? (
@@ -90,9 +99,11 @@ function MessageTableRowInner({ msg }: MessageTableRowProps) {
 
 // Messages are immutable once emitted; content+category+timestamp identify a
 // row even though the fetch layer rebuilds every message object per refetch.
+// validationFailed is derived from a later exit row, so it is compared too.
 export const MessageTableRow = memo(
   MessageTableRowInner,
   (prev, next) =>
+    prev.validationFailed === next.validationFailed &&
     prev.msg.content === next.msg.content &&
     prev.msg.category === next.msg.category &&
     prev.msg.created_at === next.msg.created_at

@@ -36,8 +36,8 @@ func TestDefaultTemplate_List_FilterByTypeInjectable(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List(injectable): %v", err)
 	}
-	if len(templates) != 19 {
-		t.Fatalf("List(injectable) len = %d, want 19", len(templates))
+	if len(templates) != 20 {
+		t.Fatalf("List(injectable) len = %d, want 20", len(templates))
 	}
 	wantIDs := map[string]bool{
 		"low-context": true, "callback": true, "user-instructions": true,
@@ -46,7 +46,7 @@ func TestDefaultTemplate_List_FilterByTypeInjectable(t *testing.T) {
 		"tier-t0-decider":   true, "tier-t1-executor": true, "tier-t2-extractor": true,
 		"delegation-guidance": true, "tier-t0-hands": true, "crash-resume": true, "stepwise-guidance": true,
 		"validation-failure": true, "timeout-restart": true,
-		"workspace-live-tree": true, "workspace-worktree": true}
+		"workspace-live-tree": true, "workspace-worktree": true, "workspace-delegate-worktree": true}
 	for _, tmpl := range templates {
 		if tmpl.Type != "injectable" {
 			t.Errorf("template %q: Type = %q, want %q", tmpl.ID, tmpl.Type, "injectable")
@@ -80,8 +80,8 @@ func TestDefaultTemplate_List_NoFilterReturnsAll(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List(): %v", err)
 	}
-	if len(templates) != 25 {
-		t.Fatalf("List() len = %d, want 25", len(templates))
+	if len(templates) != 26 {
+		t.Fatalf("List() len = %d, want 26", len(templates))
 	}
 	agentCount, injectableCount := 0, 0
 	for _, tmpl := range templates {
@@ -97,8 +97,8 @@ func TestDefaultTemplate_List_NoFilterReturnsAll(t *testing.T) {
 	if agentCount != 6 {
 		t.Errorf("agent count = %d, want 6", agentCount)
 	}
-	if injectableCount != 19 {
-		t.Errorf("injectable count = %d, want 19", injectableCount)
+	if injectableCount != 20 {
+		t.Errorf("injectable count = %d, want 20", injectableCount)
 	}
 }
 

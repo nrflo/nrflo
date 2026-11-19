@@ -255,8 +255,8 @@ func TestHandleListDefaultTemplates_FilterAfterCRUD(t *testing.T) {
 	listRR := httptest.NewRecorder()
 	s.handleListDefaultTemplates(listRR, listReq)
 	list := decodeDefaultTemplateList(t, listRR)
-	if len(list) != 20 {
-		t.Errorf("injectable count = %d, want 20 (19 seeded + 1 created)", len(list))
+	if len(list) != 21 {
+		t.Errorf("injectable count = %d, want 21 (20 seeded + 1 created)", len(list))
 	}
 
 	agentReq := httptest.NewRequest(http.MethodGet, "/api/v1/default-templates?type=agent", nil)

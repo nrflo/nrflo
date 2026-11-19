@@ -38,8 +38,8 @@ func TestHandleListDefaultTemplates_FilterByTypeInjectable(t *testing.T) {
 		t.Errorf("status = %d, want 200", rr.Code)
 	}
 	list := decodeDefaultTemplateList(t, rr)
-	if len(list) != 19 {
-		t.Fatalf("len = %d, want 19 (injectable-type templates)", len(list))
+	if len(list) != 20 {
+		t.Fatalf("len = %d, want 20 (injectable-type templates)", len(list))
 	}
 	wantIDs := map[string]bool{
 		"low-context": true, "callback": true, "user-instructions": true,
@@ -48,7 +48,7 @@ func TestHandleListDefaultTemplates_FilterByTypeInjectable(t *testing.T) {
 		"tier-t0-decider":   true, "tier-t1-executor": true, "tier-t2-extractor": true,
 		"delegation-guidance": true, "tier-t0-hands": true, "crash-resume": true, "stepwise-guidance": true,
 		"validation-failure": true, "timeout-restart": true,
-		"workspace-live-tree": true, "workspace-worktree": true}
+		"workspace-live-tree": true, "workspace-worktree": true, "workspace-delegate-worktree": true}
 	for _, tmpl := range list {
 		if tmpl.Type != "injectable" {
 			t.Errorf("template %q: Type = %q, want %q", tmpl.ID, tmpl.Type, "injectable")

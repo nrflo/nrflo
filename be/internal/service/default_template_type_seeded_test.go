@@ -123,15 +123,15 @@ func TestDefaultTemplate_List_FilterAfterCreatingMixed(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List(injectable): %v", err)
 	}
-	if len(injectables) != 20 {
-		t.Errorf("List(injectable) len = %d, want 20 (19 seeded + 1 created)", len(injectables))
+	if len(injectables) != 21 {
+		t.Errorf("List(injectable) len = %d, want 21 (20 seeded + 1 created)", len(injectables))
 	}
 
 	all, err := svc.List("")
 	if err != nil {
 		t.Fatalf("List(): %v", err)
 	}
-	if len(all) != 27 {
-		t.Errorf("List() len = %d, want 27 (25 seeded + 2 created)", len(all))
+	if len(all) != 28 {
+		t.Errorf("List() len = %d, want 28 (26 seeded + 2 created)", len(all))
 	}
 }

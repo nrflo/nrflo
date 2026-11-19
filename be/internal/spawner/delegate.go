@@ -209,6 +209,7 @@ func (s *Spawner) spawnDelegateWorker(wfi *model.WorkflowInstance, callerSession
 		},
 		DataPath:           s.config.DataPath,
 		ProjectRoot:        delegateWorkerProjectRoot(s.config.ProjectRoot, worktreePath),
+		DelegateWorktree:   worktreePath != "",
 		WSHub:              s.config.WSHub,
 		Pool:               s.config.Pool,
 		Clock:              s.config.Clock,

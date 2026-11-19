@@ -186,3 +186,30 @@ func (e *spawnerTestEnv) projectRootPath(t *testing.T) string {
 	}
 	return root
 }
+
+func TestWorkspaceContextBlock_DelegateWorktree(t *testing.T) {
+	t.Parallel()
+	env := newSpawnerTestEnv(t)
+	ticketID := "WS-" + uuid.New().String()[:6]
+	env.initWorkflow(t, ticketID)
+	createAgentDef(t, env, "analyzer", "Main prompt body")
+
+	render := func(delegate bool) string {
+		sp := New(Config{DataPath: env.dbPath, Pool: env.pool, Clock: clock.Real(),
+			ProjectRoot: t.TempDir(), DelegateWorktree: delegate})
+		result, _, _, err := sp.loadTemplate("analyzer", ticketID, env.project,
+			"p", "c", "test", "claude:sonnet-5", "test-phase", "", nil, 0)
+		if err != nil {
+			t.Fatalf("loadTemplate failed: %v", err)
+		}
+		return result
+	}
+
+	if got := render(true); !strings.Contains(got, "Never run `git commit`") {
+		t.Errorf("delegate worktree block must forbid commits, got: %s", got)
+	}
+	got := render(false)
+	if strings.Contains(got, "Never run `git commit`") || !strings.Contains(got, "Commit on the current branch") {
+		t.Errorf("ticket worktree block must allow commits, got: %s", got)
+	}
+}

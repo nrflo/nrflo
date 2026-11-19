@@ -216,11 +216,11 @@ func TestHandleDeleteDefaultTemplate_NotFound(t *testing.T) {
 func TestHandleDefaultTemplate_FullCRUDFlow(t *testing.T) {
 	s := newDefaultTemplateServer(t)
 
-	// 1. List — 25 pre-seeded readonly templates; migration 243 replaces tier-t0-bare with tier-t0-hands.
+	// 1. List — 26 pre-seeded readonly templates; migration 243 replaces tier-t0-bare with tier-t0-hands.
 	listRR := httptest.NewRecorder()
 	s.handleListDefaultTemplates(listRR, httptest.NewRequest(http.MethodGet, "/api/v1/default-templates", nil))
-	if got := decodeDefaultTemplateList(t, listRR); len(got) != 25 {
-		t.Fatalf("initial list len = %d, want 25", len(got))
+	if got := decodeDefaultTemplateList(t, listRR); len(got) != 26 {
+		t.Fatalf("initial list len = %d, want 26", len(got))
 	}
 
 	// 2. Create.
@@ -229,11 +229,11 @@ func TestHandleDefaultTemplate_FullCRUDFlow(t *testing.T) {
 		t.Errorf("newly created Readonly = true, want false")
 	}
 
-	// 3. List — 26.
+	// 3. List — 27.
 	listRR2 := httptest.NewRecorder()
 	s.handleListDefaultTemplates(listRR2, httptest.NewRequest(http.MethodGet, "/api/v1/default-templates", nil))
-	if got := decodeDefaultTemplateList(t, listRR2); len(got) != 26 {
-		t.Fatalf("after create list len = %d, want 26", len(got))
+	if got := decodeDefaultTemplateList(t, listRR2); len(got) != 27 {
+		t.Fatalf("after create list len = %d, want 27", len(got))
 	}
 
 	// 4. Update.
@@ -278,10 +278,10 @@ func TestHandleDefaultTemplate_FullCRUDFlow(t *testing.T) {
 		t.Fatalf("delete status = %d, want 200", delRR.Code)
 	}
 
-	// 8. Back to 25.
+	// 8. Back to 26.
 	listRR3 := httptest.NewRecorder()
 	s.handleListDefaultTemplates(listRR3, httptest.NewRequest(http.MethodGet, "/api/v1/default-templates", nil))
-	if got := decodeDefaultTemplateList(t, listRR3); len(got) != 25 {
-		t.Errorf("after delete list len = %d, want 25", len(got))
+	if got := decodeDefaultTemplateList(t, listRR3); len(got) != 26 {
+		t.Errorf("after delete list len = %d, want 26", len(got))
 	}
 }

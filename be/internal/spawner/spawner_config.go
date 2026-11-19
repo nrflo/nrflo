@@ -47,6 +47,9 @@ type Config struct {
 	Agents      map[string]AgentConfig
 	DataPath    string
 	ProjectRoot string
+	// DelegateWorktree marks a delegate worker running in a per-delegation
+	// worktree whose commits are server-owned (selects workspace-delegate-worktree).
+	DelegateWorktree bool
 	// Spawner behavior settings
 	TimeoutGraceSec        int // Grace period for SIGTERM before SIGKILL (default: 5)
 	MessageFlushIntervalMs int // Interval between message flushes (default: 2000)

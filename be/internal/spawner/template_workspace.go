@@ -9,7 +9,8 @@ import (
 // workspaceContextBlock resolves and renders the readonly workspace-context
 // injectable describing where this agent's checkout lives: the live project
 // tree (workspace-live-tree) or an nrflo-owned isolated worktree
-// (workspace-worktree). Classification compares Config.ProjectRoot — the
+// (workspace-worktree; workspace-delegate-worktree when commits are
+// server-owned, Config.DelegateWorktree). Classification compares Config.ProjectRoot — the
 // single seam every backend derives cwd from, including delegate workers'
 // per-delegation worktree (delegate.go:206) — against projects.root_path.
 // Returns "" when ProjectRoot is unset ("" or ".") or the project lookup
@@ -31,8 +32,11 @@ func (s *Spawner) workspaceContextBlock(projectID string) string {
 	}
 
 	id := "workspace-worktree"
-	if filepath.Clean(root) == filepath.Clean(project.RootPath.String) {
+	switch {
+	case filepath.Clean(root) == filepath.Clean(project.RootPath.String):
 		id = "workspace-live-tree"
+	case s.config.DelegateWorktree:
+		id = "workspace-delegate-worktree"
 	}
 
 	return s.expandInjectable(id, map[string]string{"WORK_ROOT": root})

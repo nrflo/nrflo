@@ -1,4 +1,5 @@
-import ReactMarkdown from 'react-markdown'
+import { memo } from 'react'
+import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import rehypeHighlight from 'rehype-highlight'
 import rehypeRaw from 'rehype-raw'
@@ -10,26 +11,33 @@ interface RenderedMarkdownProps {
   allowHtml?: boolean
 }
 
-export function RenderedMarkdown({ content, allowHtml = false }: RenderedMarkdownProps) {
+const REMARK_PLUGINS = [remarkGfm]
+const REHYPE_HTML = [rehypeRaw, rehypeSanitize, rehypeHighlight]
+const REHYPE_PLAIN = [rehypeHighlight]
+const COMPONENTS: Components = {
+  a: ({ href, children }) => (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {children}
+    </a>
+  ),
+}
+
+function RenderedMarkdownInner({ content, allowHtml = false }: RenderedMarkdownProps) {
   return (
     <div className="markdown-body">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        rehypePlugins={allowHtml ? [rehypeRaw, rehypeSanitize, rehypeHighlight] : [rehypeHighlight]}
-        components={{
-          a: ({ href, children }) => (
-            <a
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {children}
-            </a>
-          ),
-        }}
+        remarkPlugins={REMARK_PLUGINS}
+        rehypePlugins={allowHtml ? REHYPE_HTML : REHYPE_PLAIN}
+        components={COMPONENTS}
       >
         {content}
       </ReactMarkdown>
     </div>
   )
 }
+
+export const RenderedMarkdown = memo(RenderedMarkdownInner)

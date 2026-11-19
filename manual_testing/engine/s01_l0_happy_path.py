@@ -145,19 +145,11 @@ def run(ctx: Ctx) -> Result:
         ops = [it.get("operation") for it in items]
         if ops != ["add", "add"]:
             fails.append(f"[s44] operations = {ops!r}, want ['add','add']")
-        ov0 = items[0].get("old_value")
-        if not isinstance(ov0, str) or "hello-1" not in ov0:
-            fails.append(
-                f"[s44] row[0].old_value = {ov0!r}, want to contain 'hello-1'")
-        if items[1].get("old_value") is not None:
-            fails.append(
-                f"[s44] row[1].old_value = "
-                f"{items[1].get('old_value')!r}, want None")
-        vals = [it.get("new_value") for it in items]
+        vals = [it.get("payload") for it in items]
         norm = [v.strip('"') if isinstance(v, str) else v for v in vals]
         if norm != ["hello-2", "hello-1"]:
             fails.append(
-                f"[s44] new_values = {vals!r}, want ['hello-2','hello-1']")
+                f"[s44] payloads = {vals!r}, want ['hello-2','hello-1']")
 
     if fails:
         return (NAME, "FAIL", "; ".join(fails))

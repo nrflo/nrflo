@@ -181,8 +181,8 @@ func TestHandleListFindingsHistory_SessionScope(t *testing.T) {
 	}
 }
 
-// TestHandleListFindingsHistory_NullStringsFlattened verifies old_value/new_value are
-// null or plain string, not the {String:...,Valid:...} struct form.
+// TestHandleListFindingsHistory_NullStringsFlattened verifies payload is null or a
+// plain string, not the {String:...,Valid:...} struct form.
 func TestHandleListFindingsHistory_NullStringsFlattened(t *testing.T) {
 	s, clk := newHistServerWithClock(t)
 	seedProjectForFindings(t, s, "proj-nullstr")
@@ -191,11 +191,11 @@ func TestHandleListFindingsHistory_NullStringsFlattened(t *testing.T) {
 
 	clk.Set(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
 	if err := r.Upsert("project", "proj-nullstr", "k1", []byte(`"first"`), repo.Denorm{}, actor); err != nil {
-		t.Fatalf("Upsert1: %v", err)
+		t.Fatalf("Upsert: %v", err)
 	}
 	clk.Advance(time.Second)
-	if err := r.Upsert("project", "proj-nullstr", "k1", []byte(`"second"`), repo.Denorm{}, actor); err != nil {
-		t.Fatalf("Upsert2: %v", err)
+	if _, err := r.DeleteKeys("project", "proj-nullstr", []string{"k1"}, actor); err != nil {
+		t.Fatalf("DeleteKeys: %v", err)
 	}
 
 	rr := httptest.NewRecorder()
@@ -205,35 +205,20 @@ func TestHandleListFindingsHistory_NullStringsFlattened(t *testing.T) {
 	}
 
 	var raw struct {
-		Items []json.RawMessage `json:"items"`
+		Items []map[string]json.RawMessage `json:"items"`
 	}
 	if err := json.NewDecoder(rr.Body).Decode(&raw); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if len(raw.Items) < 2 {
+	if len(raw.Items) != 2 {
 		t.Fatalf("items = %d, want 2", len(raw.Items))
 	}
 
-	// Most recent item: second upsert → old_value should be a plain JSON string.
-	var latest map[string]json.RawMessage
-	if err := json.Unmarshal(raw.Items[0], &latest); err != nil {
-		t.Fatalf("unmarshal latest: %v", err)
-	}
-	oldVal, ok := latest["old_value"]
-	if !ok || string(oldVal) == "null" {
-		t.Fatalf("latest item should have non-null old_value, got: %s", oldVal)
+	if p, ok := raw.Items[0]["payload"]; ok && string(p) != "null" {
+		t.Errorf("delete payload should be null, got %s", p)
 	}
 	var strVal string
-	if err := json.Unmarshal(oldVal, &strVal); err != nil {
-		t.Errorf("old_value should be a string, got %s: %v", oldVal, err)
-	}
-
-	// First item: initial insert → old_value should be null (not an object).
-	var first map[string]json.RawMessage
-	if err := json.Unmarshal(raw.Items[1], &first); err != nil {
-		t.Fatalf("unmarshal first: %v", err)
-	}
-	if firstOld, ok := first["old_value"]; ok && string(firstOld) != "null" {
-		t.Errorf("first item old_value should be null, got %s", firstOld)
+	if err := json.Unmarshal(raw.Items[1]["payload"], &strVal); err != nil || strVal != `"first"` {
+		t.Errorf("add payload = %s, want JSON string %q (err %v)", raw.Items[1]["payload"], `"first"`, err)
 	}
 }

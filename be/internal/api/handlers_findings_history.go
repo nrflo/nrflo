@@ -15,8 +15,7 @@ type historyItem struct {
 	ScopeID     string    `json:"scope_id"`
 	Key         string    `json:"key"`
 	Operation   string    `json:"operation"`
-	OldValue    *string   `json:"old_value"`
-	NewValue    *string   `json:"new_value"`
+	Payload     *string   `json:"payload"`
 	ActorID     string    `json:"actor_id"`
 	ActorSource string    `json:"actor_source"`
 	CreatedAt   time.Time `json:"created_at"`
@@ -101,13 +100,9 @@ func (s *Server) handleListFindingsHistory(w http.ResponseWriter, r *http.Reques
 			v := h.FindingID.String
 			item.FindingID = &v
 		}
-		if h.OldValue.Valid {
-			v := h.OldValue.String
-			item.OldValue = &v
-		}
-		if h.NewValue.Valid {
-			v := h.NewValue.String
-			item.NewValue = &v
+		if h.Payload.Valid {
+			v := h.Payload.String
+			item.Payload = &v
 		}
 		items = append(items, item)
 	}

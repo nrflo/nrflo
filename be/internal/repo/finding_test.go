@@ -15,7 +15,7 @@ func newFindingRepoTest(t *testing.T) (*FindingRepo, *clock.TestClock) {
 	return NewFindingRepo(pool, clk), clk
 }
 
-// TestFindingRepo_Upsert_Insert verifies insert path: old_value=NULL, operation=add, write_count=1.
+// TestFindingRepo_Upsert_Insert verifies insert path: payload=value, operation=add, write_count=1.
 func TestFindingRepo_Upsert_Insert(t *testing.T) {
 	t.Parallel()
 	r, _ := newFindingRepoTest(t)
@@ -43,18 +43,15 @@ func TestFindingRepo_Upsert_Insert(t *testing.T) {
 	if h.Operation != "add" {
 		t.Errorf("operation = %q, want add", h.Operation)
 	}
-	if h.OldValue.Valid {
-		t.Errorf("old_value on insert should be NULL, got %q", h.OldValue.String)
-	}
-	if h.NewValue.String != `"hello"` {
-		t.Errorf("new_value = %q, want \"hello\"", h.NewValue.String)
+	if h.Payload.String != `"hello"` {
+		t.Errorf("payload = %q, want \"hello\"", h.Payload.String)
 	}
 	if h.ActorID != "sess-1" || h.ActorSource != "agent" {
 		t.Errorf("actor = {%q, %q}, want {sess-1, agent}", h.ActorID, h.ActorSource)
 	}
 }
 
-// TestFindingRepo_Upsert_Update verifies update path: old_value=previous, write_count increments.
+// TestFindingRepo_Upsert_Update verifies update path: payload=new value, write_count increments.
 func TestFindingRepo_Upsert_Update(t *testing.T) {
 	t.Parallel()
 	r, clk := newFindingRepoTest(t)
@@ -82,11 +79,8 @@ func TestFindingRepo_Upsert_Update(t *testing.T) {
 	}
 	// DESC order: newest first
 	update := hist[0]
-	if !update.OldValue.Valid || update.OldValue.String != `"v1"` {
-		t.Errorf("update old_value = %q (valid=%v), want \"v1\"", update.OldValue.String, update.OldValue.Valid)
-	}
-	if update.NewValue.String != `"v2"` {
-		t.Errorf("update new_value = %q, want \"v2\"", update.NewValue.String)
+	if update.Payload.String != `"v2"` {
+		t.Errorf("update payload = %q, want \"v2\"", update.Payload.String)
 	}
 }
 
@@ -146,7 +140,7 @@ func TestFindingRepo_Append_Types(t *testing.T) {
 func TestFindingRepo_DeleteKeys(t *testing.T) {
 	t.Parallel()
 
-	t.Run("single key records old_value in history", func(t *testing.T) {
+	t.Run("single key records delete in history", func(t *testing.T) {
 		t.Parallel()
 		r, _ := newFindingRepoTest(t)
 		actor := Actor{Source: "user"}
@@ -175,8 +169,8 @@ func TestFindingRepo_DeleteKeys(t *testing.T) {
 		for _, h := range hist {
 			if h.Operation == "delete" {
 				delCount++
-				if !h.OldValue.Valid || h.OldValue.String != `"v1"` {
-					t.Errorf("delete old_value = %q (valid=%v), want \"v1\"", h.OldValue.String, h.OldValue.Valid)
+				if h.Payload.Valid {
+					t.Errorf("delete payload = %q, want NULL", h.Payload.String)
 				}
 			}
 		}

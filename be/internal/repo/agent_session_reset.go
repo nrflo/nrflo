@@ -56,19 +56,18 @@ func (r *AgentSessionRepo) ResetAgentSessionsInWorkflow(wfiID string, nodeIDs []
 // audit trail stays consistent with FindingRepo.DeleteKeys.
 func deleteSessionFindingsTx(tx *sql.Tx, sessionFilter string, filterArgs []interface{}, now time.Time) error {
 	rows, err := tx.Query(fmt.Sprintf(
-		`SELECT id, scope_id, key, value FROM findings WHERE scope = 'session' AND scope_id IN
+		`SELECT id, scope_id, key FROM findings WHERE scope = 'session' AND scope_id IN
 		 (SELECT id FROM agent_sessions WHERE %s)`, sessionFilter), filterArgs...)
 	if err != nil {
 		return err
 	}
 	type doomed struct {
 		id, scopeID, key string
-		value            sql.NullString
 	}
 	var found []doomed
 	for rows.Next() {
 		var d doomed
-		if err := rows.Scan(&d.id, &d.scopeID, &d.key, &d.value); err != nil {
+		if err := rows.Scan(&d.id, &d.scopeID, &d.key); err != nil {
 			rows.Close()
 			return err
 		}
@@ -86,7 +85,6 @@ func deleteSessionFindingsTx(tx *sql.Tx, sessionFilter string, filterArgs []inte
 			ID:    uuid.New().String(),
 			Scope: "session", ScopeID: d.scopeID, Key: d.key,
 			Operation:   "delete",
-			OldValue:    d.value,
 			ActorSource: "orchestrator",
 			CreatedAt:   now,
 		}); err != nil {

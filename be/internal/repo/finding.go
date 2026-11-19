@@ -58,11 +58,10 @@ func (r *FindingRepo) upsertOnce(scope, scopeID, key string, value json.RawMessa
 	valStr := string(value)
 
 	var existingID string
-	var oldValue sql.NullString
 	existErr := tx.QueryRow(
-		`SELECT id, value FROM findings WHERE scope=? AND scope_id=? AND key=?`,
+		`SELECT id FROM findings WHERE scope=? AND scope_id=? AND key=?`,
 		scope, scopeID, key,
-	).Scan(&existingID, &oldValue)
+	).Scan(&existingID)
 
 	var findingID string
 	if existErr == sql.ErrNoRows {
@@ -97,8 +96,7 @@ func (r *FindingRepo) upsertOnce(scope, scopeID, key string, value json.RawMessa
 		FindingID: sql.NullString{String: findingID, Valid: true},
 		Scope:     scope, ScopeID: scopeID, Key: key,
 		Operation: "add",
-		OldValue:  oldValue,
-		NewValue:  sql.NullString{String: valStr, Valid: true},
+		Payload:   sql.NullString{String: valStr, Valid: true},
 		ActorID:   actor.ID, ActorSource: actor.Source,
 		CreatedAt: r.clock.Now().UTC(),
 	}); err != nil {
@@ -182,8 +180,7 @@ func (r *FindingRepo) appendOnce(scope, scopeID, key string, newValue json.RawMe
 		FindingID: sql.NullString{String: findingID, Valid: true},
 		Scope:     scope, ScopeID: scopeID, Key: key,
 		Operation: "append",
-		OldValue:  oldValueStr,
-		NewValue:  sql.NullString{String: mergedStr, Valid: true},
+		Payload:   sql.NullString{String: string(newValue), Valid: true},
 		ActorID:   actor.ID, ActorSource: actor.Source,
 		CreatedAt: r.clock.Now().UTC(),
 	}); err != nil {
@@ -225,11 +222,10 @@ func (r *FindingRepo) deleteKeysOnce(scope, scopeID string, keys []string, actor
 
 	for _, key := range keys {
 		var findingID string
-		var oldValue sql.NullString
 		err := tx.QueryRow(
-			`SELECT id, value FROM findings WHERE scope=? AND scope_id=? AND key=?`,
+			`SELECT id FROM findings WHERE scope=? AND scope_id=? AND key=?`,
 			scope, scopeID, key,
-		).Scan(&findingID, &oldValue)
+		).Scan(&findingID)
 		if err == sql.ErrNoRows {
 			continue
 		}
@@ -246,8 +242,6 @@ func (r *FindingRepo) deleteKeysOnce(scope, scopeID string, keys []string, actor
 			FindingID: sql.NullString{}, // finding deleted; FK becomes NULL via ON DELETE SET NULL
 			Scope:     scope, ScopeID: scopeID, Key: key,
 			Operation: "delete",
-			OldValue:  oldValue,
-			NewValue:  sql.NullString{},
 			ActorID:   actor.ID, ActorSource: actor.Source,
 			CreatedAt: r.clock.Now().UTC(),
 		}); err != nil {

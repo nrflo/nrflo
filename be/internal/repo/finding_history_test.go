@@ -140,9 +140,9 @@ func TestFindingRepo_ListHistory_AppendOperation(t *testing.T) {
 	if hist[0].Operation != "append" {
 		t.Errorf("hist[0].Operation = %q, want append", hist[0].Operation)
 	}
-	// Old value is the previous value
-	if !hist[0].OldValue.Valid || hist[0].OldValue.String != `"v1"` {
-		t.Errorf("append old_value = %q (valid=%v), want \"v1\"", hist[0].OldValue.String, hist[0].OldValue.Valid)
+	// Append payload is the appended delta, not the merged state
+	if !hist[0].Payload.Valid || hist[0].Payload.String != `"v2"` {
+		t.Errorf("append payload = %q (valid=%v), want \"v2\"", hist[0].Payload.String, hist[0].Payload.Valid)
 	}
 	if hist[1].Operation != "add" {
 		t.Errorf("hist[1].Operation = %q, want add", hist[1].Operation)

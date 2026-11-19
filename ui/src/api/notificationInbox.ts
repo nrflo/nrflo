@@ -17,8 +17,12 @@ export interface NotificationInbox {
   total: number
 }
 
-export function listInbox(global: boolean, offset = 0) {
-  return apiGet<NotificationInbox>(`/api/v1/notifications${global ? '/global' : ''}?limit=50&offset=${offset}`)
+export type InboxStatus = 'all' | 'unread' | 'read'
+
+export const INBOX_PAGE_SIZE = 50
+
+export function listInbox(global: boolean, offset = 0, status: InboxStatus = 'all') {
+  return apiGet<NotificationInbox>(`/api/v1/notifications${global ? '/global' : ''}?limit=${INBOX_PAGE_SIZE}&offset=${offset}&status=${status}`)
 }
 
 export function markInboxRead(global: boolean, id?: string) {

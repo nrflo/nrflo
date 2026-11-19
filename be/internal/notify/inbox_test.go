@@ -17,7 +17,7 @@ func TestDispatcherInboxAlwaysReceivesOneCopy(t *testing.T) {
 	dispatcher := NewDispatcher(channels, deliveries, nil, nil, make(chan struct{}, 1), inbox, nil)
 	event := ws.NewEvent(ws.EventOrchestrationCompleted, project, "T-1", workflow, map[string]any{"workflow_final_result": "**Done**"})
 	dispatcher.OnEvent(event)
-	result, err := inbox.List(&project, 50, 0)
+	result, err := inbox.List(&project, model.InboxStatusAll, 50, 0)
 	if err != nil || result.Total != 1 || result.Unread != 1 {
 		t.Fatalf("inbox without channels: %+v, %v", result, err)
 	}
@@ -25,7 +25,7 @@ func TestDispatcherInboxAlwaysReceivesOneCopy(t *testing.T) {
 		insertNotifyChannel(t, channels, project, workflow, name, true, []string{event.Type})
 	}
 	dispatcher.OnEvent(event)
-	result, err = inbox.List(&project, 50, 0)
+	result, err = inbox.List(&project, model.InboxStatusAll, 50, 0)
 	if err != nil || result.Total != 2 {
 		t.Fatalf("inbox with two channels: %+v, %v", result, err)
 	}
@@ -52,11 +52,11 @@ func TestDispatcherInboxGeneralAndNonWorkflowEvents(t *testing.T) {
 	dispatcher.OnEvent(ws.NewEvent(ws.EventAgentStallRestart, project, "", "", nil))
 	dispatcher.OnEvent(ws.NewEvent(ws.EventAgentCompleted, project, "", "", map[string]any{"result": "pass"}))
 	dispatcher.OnEvent(ws.NewEvent(ws.EventOrchestrationCompleted, project, "", "wf", map[string]any{"instance_id": "i-1"}))
-	result, err := inbox.List(nil, 50, 0)
+	result, err := inbox.List(nil, model.InboxStatusAll, 50, 0)
 	if err != nil || result.Total != 2 {
 		t.Fatalf("combined inbox: %+v, %v", result, err)
 	}
-	result, err = inbox.List(&project, 50, 0)
+	result, err = inbox.List(&project, model.InboxStatusAll, 50, 0)
 	if err != nil || result.Total != 1 {
 		t.Fatalf("project inbox: %+v, %v", result, err)
 	}
@@ -71,7 +71,7 @@ func TestDispatcherSkipsCompletedRunWithoutResult(t *testing.T) {
 	insertNotifyChannel(t, channels, project, workflow, "ch", true, []string{ws.EventOrchestrationCompleted})
 	dispatcher := NewDispatcher(channels, deliveries, nil, nil, make(chan struct{}, 1), inbox, nil)
 	dispatcher.OnEvent(ws.NewEvent(ws.EventOrchestrationCompleted, project, "", workflow, map[string]any{"instance_id": "i-1"}))
-	if result, err := inbox.List(&project, 50, 0); err != nil || result.Total != 0 {
+	if result, err := inbox.List(&project, model.InboxStatusAll, 50, 0); err != nil || result.Total != 0 {
 		t.Fatalf("inbox: %+v, %v", result, err)
 	}
 	if pending, err := deliveries.ListPending(clk.Now(), 50); err != nil || len(pending) != 0 {

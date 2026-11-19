@@ -19,7 +19,7 @@ func TestInboxScopePaginationAndReadState(t *testing.T) {
 		notes = append(notes, n)
 	}
 	a := "A"
-	result, err := r.List(&a, 1, 0)
+	result, err := r.List(&a, model.InboxStatusAll, 1, 0)
 	if err != nil || result.Total != 2 || result.Unread != 2 || len(result.Notifications) != 1 {
 		t.Fatalf("project page: %+v, %v", result, err)
 	}
@@ -38,7 +38,7 @@ func TestInboxScopePaginationAndReadState(t *testing.T) {
 	if count, _ := r.CountUnread(); count != 2 {
 		t.Fatalf("project mark-all: %d unread", count)
 	}
-	result, err = r.List(nil, 2, 2)
+	result, err = r.List(nil, model.InboxStatusAll, 2, 2)
 	if err != nil || result.Total != 4 || len(result.Notifications) != 2 {
 		t.Fatalf("combined page: %+v, %v", result, err)
 	}
@@ -48,7 +48,7 @@ func TestInboxScopePaginationAndReadState(t *testing.T) {
 	if count, _ := r.CountUnread(); count != 0 {
 		t.Fatalf("global mark-all: %d unread", count)
 	}
-	result, err = r.List(&a, 50, 0)
+	result, err = r.List(&a, model.InboxStatusAll, 50, 0)
 	if err != nil || result.Notifications[0].ReadAt == nil {
 		t.Fatalf("read state not persisted: %+v, %v", result, err)
 	}

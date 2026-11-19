@@ -31,10 +31,12 @@ func (r *NotificationInboxRepo) Insert(n *model.InboxNotification) error {
 }
 
 // A nil project selects the combined inbox; a pointer selects exactly one scope.
-func (r *NotificationInboxRepo) List(project *string, limit, offset int) (*model.NotificationInbox, error) {
+// Total counts the status-filtered set; Unread always counts the whole scope.
+func (r *NotificationInboxRepo) List(project *string, status model.InboxStatus, limit, offset int) (*model.NotificationInbox, error) {
 	where, args := inboxScope(project)
+	pred := inboxStatusPredicate(status)
 	result := &model.NotificationInbox{Notifications: []*model.InboxNotification{}}
-	if err := r.db.QueryRow(`SELECT COUNT(*), COALESCE(SUM(read_at IS NULL), 0) FROM notification_inbox`+where, args...).Scan(&result.Total, &result.Unread); err != nil {
+	if err := r.db.QueryRow(`SELECT COALESCE(SUM(`+pred+`), 0), COALESCE(SUM(read_at IS NULL), 0) FROM notification_inbox`+where, args...).Scan(&result.Total, &result.Unread); err != nil {
 		return nil, err
 	}
 	if limit <= 0 || limit > 100 {
@@ -43,9 +45,12 @@ func (r *NotificationInboxRepo) List(project *string, limit, offset int) (*model
 	if offset < 0 {
 		offset = 0
 	}
+	if where == "" {
+		where = " WHERE 1=1"
+	}
 	args = append(args, limit, offset)
 	rows, err := r.db.Query(`SELECT id, project_id, ticket_id, workflow_id, event_type, payload, created_at, read_at
- FROM notification_inbox`+where+` ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`, args...)
+ FROM notification_inbox`+where+` AND `+pred+` ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -80,6 +85,16 @@ func (r *NotificationInboxRepo) MarkRead(project *string, id string) error {
 	args = append([]any{r.clock.Now().UTC().Format(time.RFC3339Nano)}, args...)
 	_, err := r.db.Exec(`UPDATE notification_inbox SET read_at = ?`+where+` AND read_at IS NULL`, args...)
 	return err
+}
+
+func inboxStatusPredicate(status model.InboxStatus) string {
+	switch status {
+	case model.InboxStatusUnread:
+		return "read_at IS NULL"
+	case model.InboxStatusRead:
+		return "read_at IS NOT NULL"
+	}
+	return "1"
 }
 
 func inboxScope(project *string) (string, []any) {

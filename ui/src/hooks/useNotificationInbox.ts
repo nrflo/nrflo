@@ -1,15 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { listInbox, markInboxRead, getInboxNotification } from '@/api/notificationInbox'
+import { listInbox, markInboxRead, getInboxNotification, type InboxStatus } from '@/api/notificationInbox'
 import { useProjectStore } from '@/stores/projectStore'
 import { useConnectionsStore } from '@/stores/connectionsStore'
 
-export function useNotificationInbox(global: boolean, offset = 0) {
+export function useNotificationInbox(global: boolean, offset = 0, status: InboxStatus = 'all') {
   const project = useProjectStore((s) => s.currentProject)
   const connection = useConnectionsStore((s) => s.activeId)
   const queryClient = useQueryClient()
   const query = useQuery({
-    queryKey: ['notification-inbox', connection, global ? 'global' : 'project', global ? '' : project, offset],
-    queryFn: () => listInbox(global, offset),
+    queryKey: ['notification-inbox', connection, global ? 'global' : 'project', global ? '' : project, offset, status],
+    queryFn: () => listInbox(global, offset, status),
     enabled: global || !!project,
   })
   const markRead = useMutation({

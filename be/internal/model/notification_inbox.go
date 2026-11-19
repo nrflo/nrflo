@@ -18,3 +18,24 @@ type NotificationInbox struct {
 	Unread        int                  `json:"unread"`
 	Total         int                  `json:"total"`
 }
+
+type InboxStatus string
+
+const (
+	InboxStatusAll    InboxStatus = "all"
+	InboxStatusUnread InboxStatus = "unread"
+	InboxStatusRead   InboxStatus = "read"
+)
+
+// ParseInboxStatus maps empty to all and rejects unknown (case-sensitive) values.
+func ParseInboxStatus(s string) (InboxStatus, bool) {
+	switch InboxStatus(s) {
+	case "", InboxStatusAll:
+		return InboxStatusAll, true
+	case InboxStatusUnread:
+		return InboxStatusUnread, true
+	case InboxStatusRead:
+		return InboxStatusRead, true
+	}
+	return "", false
+}

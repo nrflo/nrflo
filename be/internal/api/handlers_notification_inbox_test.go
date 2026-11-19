@@ -39,9 +39,63 @@ func TestNotificationInboxHandlers(t *testing.T) {
 	}
 }
 
+func TestNotificationInboxStatusFilter(t *testing.T) {
+	s := newNotificationServer(t)
+	inbox := repo.NewNotificationInboxRepo(s.pool, s.clock)
+	var first *model.InboxNotification
+	for _, project := range []string{"a", "a", "b"} {
+		n := &model.InboxNotification{ProjectID: project, EventType: "orchestration.failed", Payload: []byte(`{}`)}
+		if err := inbox.Insert(n); err != nil {
+			t.Fatal(err)
+		}
+		if first == nil {
+			first = n
+		}
+	}
+	if err := inbox.MarkRead(nil, first.ID); err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		path          string
+		project       string
+		total, unread int
+	}{
+		{"/api/v1/notifications?status=unread", "a", 1, 1},
+		{"/api/v1/notifications?status=read", "a", 1, 1},
+		{"/api/v1/notifications?status=all", "a", 2, 1},
+		{"/api/v1/notifications?status=", "a", 2, 1},
+		{"/api/v1/notifications", "a", 2, 1},
+		{"/api/v1/notifications/global?status=unread", "", 2, 2},
+		{"/api/v1/notifications/global?status=read", "", 1, 2},
+		{"/api/v1/notifications/global?status=all", "", 3, 2},
+		{"/api/v1/notifications/global?status=", "", 3, 2},
+	}
+	for _, tc := range cases {
+		rr := doNotifyRequest(t, s, s.handleNotificationInbox, http.MethodGet, tc.path, tc.project, "", nil)
+		var result model.NotificationInbox
+		if err := json.Unmarshal(rr.Body.Bytes(), &result); err != nil || rr.Code != http.StatusOK {
+			t.Fatalf("%s: %d %s %v", tc.path, rr.Code, rr.Body.String(), err)
+		}
+		if result.Total != tc.total || result.Unread != tc.unread || len(result.Notifications) != tc.total {
+			t.Errorf("%s: total=%d unread=%d rows=%d, want total=%d unread=%d", tc.path, result.Total, result.Unread, len(result.Notifications), tc.total, tc.unread)
+		}
+	}
+	for _, tc := range []struct{ path, project string }{
+		{"/api/v1/notifications?status=bogus", "a"},
+		{"/api/v1/notifications?status=Unread", "a"},
+		{"/api/v1/notifications/global?status=bogus", ""},
+		{"/api/v1/notifications/global?status=Unread", ""},
+	} {
+		rr := doNotifyRequest(t, s, s.handleNotificationInbox, http.MethodGet, tc.path, tc.project, "", nil)
+		if rr.Code != http.StatusBadRequest {
+			t.Errorf("%s: %d, want 400", tc.path, rr.Code)
+		}
+	}
+}
+
 func TestNotificationInboxGlobalRejectsProjectPrincipals(t *testing.T) {
 	s := newNotificationServer(t)
-	for _, path := range []string{"/api/v1/notifications/global", "/api/v1/notifications/global/read"} {
+	for _, path := range []string{"/api/v1/notifications/global?status=bogus", "/api/v1/notifications/global/read"} {
 		req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(`{}`))
 		req = req.WithContext(context.WithValue(req.Context(), servicePrincipalKey, &ServicePrincipal{ProjectID: "a"}))
 		rr := httptest.NewRecorder()

@@ -65,10 +65,15 @@ func (s *Server) handleNotificationInbox(w http.ResponseWriter, r *http.Request)
 	if !ok {
 		return
 	}
+	status, valid := model.ParseInboxStatus(r.URL.Query().Get("status"))
+	if !valid {
+		writeError(w, http.StatusBadRequest, "status must be one of: all, unread, read")
+		return
+	}
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
 	offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
 	svc := service.NewNotificationInboxService(s.pool, s.clock, s.wsHub)
-	result, err := svc.List(project, limit, offset)
+	result, err := svc.List(project, status, limit, offset)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return

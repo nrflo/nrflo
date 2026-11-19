@@ -17,8 +17,8 @@ func NewNotificationInboxService(pool *db.Pool, clk clock.Clock, hub *ws.Hub) *N
 	return &NotificationInboxService{repo: repo.NewNotificationInboxRepo(pool, clk), hub: hub}
 }
 
-func (s *NotificationInboxService) List(project *string, limit, offset int) (*model.NotificationInbox, error) {
-	return s.repo.List(project, limit, offset)
+func (s *NotificationInboxService) List(project *string, status model.InboxStatus, limit, offset int) (*model.NotificationInbox, error) {
+	return s.repo.List(project, status, limit, offset)
 }
 
 func (s *NotificationInboxService) MarkRead(project *string, id string) error {

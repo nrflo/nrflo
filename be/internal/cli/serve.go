@@ -114,6 +114,7 @@ func setupServer() (*serverComponents, error) {
 	if err := logger.Init(filepath.Join(logsDir, "be.log")); err != nil {
 		return nil, fmt.Errorf("failed to init logger: %w", err)
 	}
+	logStartupBanner(resolvedDataPath)
 
 	if serveHost != "" {
 		cfg.Server.Host = serveHost

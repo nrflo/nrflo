@@ -2,6 +2,7 @@ package repo
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 )
@@ -160,5 +161,34 @@ func TestFindingRepo_ListHistory_Empty(t *testing.T) {
 	}
 	if len(hist) != 0 {
 		t.Errorf("expected 0 rows, got %d", len(hist))
+	}
+}
+
+// TestFindingRepo_History_PayloadCap verifies oversized payloads keep only their size.
+func TestFindingRepo_History_PayloadCap(t *testing.T) {
+	t.Parallel()
+	r, clk := newFindingRepoTest(t)
+	actor := Actor{Source: "agent"}
+	big := json.RawMessage(`"` + strings.Repeat("x", historyPayloadCap) + `"`)
+
+	r.Upsert("project", "cap", "k", json.RawMessage(`"small"`), Denorm{}, actor) //nolint:errcheck
+	clk.Advance(time.Second)
+	if err := r.Upsert("project", "cap", "k", big, Denorm{}, actor); err != nil {
+		t.Fatalf("Upsert big: %v", err)
+	}
+
+	hist, err := r.ListHistory("project", "cap", "k", 10, 0)
+	if err != nil || len(hist) != 2 {
+		t.Fatalf("ListHistory = %d rows, err %v; want 2", len(hist), err)
+	}
+	if hist[0].Payload.Valid || hist[0].PayloadSize.Int64 != int64(len(big)) {
+		t.Errorf("big row payload valid=%v size=%d, want NULL/%d", hist[0].Payload.Valid, hist[0].PayloadSize.Int64, len(big))
+	}
+	if hist[1].Payload.String != `"small"` || hist[1].PayloadSize.Int64 != 7 {
+		t.Errorf("small row payload=%q size=%d", hist[1].Payload.String, hist[1].PayloadSize.Int64)
+	}
+	m, _ := r.GetOwn("project", "cap")
+	if len(m["k"]) != len(big) {
+		t.Errorf("finding value truncated: %d bytes", len(m["k"]))
 	}
 }

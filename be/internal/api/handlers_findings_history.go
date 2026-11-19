@@ -16,6 +16,7 @@ type historyItem struct {
 	Key         string    `json:"key"`
 	Operation   string    `json:"operation"`
 	Payload     *string   `json:"payload"`
+	PayloadSize *int64    `json:"payload_bytes"`
 	ActorID     string    `json:"actor_id"`
 	ActorSource string    `json:"actor_source"`
 	CreatedAt   time.Time `json:"created_at"`
@@ -103,6 +104,10 @@ func (s *Server) handleListFindingsHistory(w http.ResponseWriter, r *http.Reques
 		if h.Payload.Valid {
 			v := h.Payload.String
 			item.Payload = &v
+		}
+		if h.PayloadSize.Valid {
+			v := h.PayloadSize.Int64
+			item.PayloadSize = &v
 		}
 		items = append(items, item)
 	}

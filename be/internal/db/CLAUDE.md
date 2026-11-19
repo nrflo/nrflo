@@ -26,7 +26,7 @@ Migrations are forward-only SQL files in `migrations/`, embedded via `//go:embed
 
 `notification_inbox` (migration `000249`) stores notification payloads and shared read timestamps without parent foreign keys, so history survives project/workflow deletion; dispatch and scope semantics live in [service/REFERENCE.md](../service/REFERENCE.md#notification-inbox).
 
-`findings_history` (migration `000253`) stores each mutation's written `payload` (add: full value, append: appended delta, delete: NULL), never before/after snapshots — snapshots grow quadratically for repeatedly-appended keys.
+`findings_history` (migration `000253`) stores each mutation's written `payload` (add: full value, append: appended delta, delete: NULL), never before/after snapshots — snapshots grow quadratically for repeatedly-appended keys. Payloads over 64 KiB are dropped at write (`repo.historyPayloadCap`, migration `000254`); `payload_bytes` keeps the size.
 
 Readonly `default_templates` rows used by console profiles are migration-owned; the current profile/template roster lives in [console/REFERENCE.md](../console/REFERENCE.md#console-chat-profiles).
 

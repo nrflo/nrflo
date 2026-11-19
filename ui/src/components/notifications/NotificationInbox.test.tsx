@@ -89,9 +89,9 @@ describe('NotificationInbox status filter', () => {
     const user = userEvent.setup()
     vi.mocked(api.listInbox).mockResolvedValue(page(120))
     renderInbox()
-    await screen.findByText('1–50 of 120')
+    await screen.findByText('1–20 of 120')
     await user.click(screen.getByRole('button', { name: 'Next' }))
-    await waitFor(() => expect(api.listInbox).toHaveBeenCalledWith(true, 50, 'all'))
+    await waitFor(() => expect(api.listInbox).toHaveBeenCalledWith(true, 20, 'all'))
     await user.click(screen.getByRole('button', { name: 'Read' }))
     await waitFor(() => expect(api.listInbox).toHaveBeenCalledWith(true, 0, 'read'))
   })
@@ -99,14 +99,36 @@ describe('NotificationInbox status filter', () => {
   it('steps back when a page beyond the end is empty', async () => {
     const user = userEvent.setup()
     vi.mocked(api.listInbox).mockImplementation(async (_g, offset = 0) =>
-      offset === 0 ? page(120) : page(50, []),
+      offset === 0 ? page(120) : page(20, []),
     )
     renderInbox('/notifications?status=unread')
-    await screen.findByText('1–50 of 120')
+    await screen.findByText('1–20 of 120')
     await user.click(screen.getByRole('button', { name: 'Next' }))
-    await waitFor(() => expect(api.listInbox).toHaveBeenCalledWith(true, 50, 'unread'))
+    await waitFor(() => expect(api.listInbox).toHaveBeenCalledWith(true, 20, 'unread'))
     await waitFor(() => expect(vi.mocked(api.listInbox).mock.calls.filter((c) => c[1] === 0).length).toBeGreaterThan(1))
     await screen.findByText('Workflow completed')
+  })
+
+  it('paginates 21 items into two pages of 20', async () => {
+    const user = userEvent.setup()
+    vi.mocked(api.listInbox).mockResolvedValue(page(21))
+    renderInbox()
+    await screen.findByText('1–20 of 21')
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await waitFor(() => expect(api.listInbox).toHaveBeenCalledWith(true, 20, 'all'))
+    await screen.findByText('21–21 of 21')
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Previous' }))
+    await screen.findByText('1–20 of 21')
+  })
+
+  it('renders no pager for exactly 20 items', async () => {
+    vi.mocked(api.listInbox).mockResolvedValue(page(20))
+    renderInbox()
+    await screen.findByText('Workflow completed')
+    expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Previous' })).not.toBeInTheDocument()
   })
 
   it.each([

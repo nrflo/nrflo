@@ -146,3 +146,30 @@ func TestNotificationInboxQueryCannotOverrideBearerScope(t *testing.T) {
 		}
 	}
 }
+
+func TestNotificationInboxDefaultPageSize(t *testing.T) {
+	s := newNotificationServer(t)
+	inbox := repo.NewNotificationInboxRepo(s.pool, s.clock)
+	for i := 0; i < 21; i++ {
+		if err := inbox.Insert(&model.InboxNotification{ProjectID: "a", EventType: "orchestration.completed", Payload: []byte(`{}`)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, tc := range []struct {
+		path string
+		rows int
+	}{
+		{"/api/v1/notifications", 20},
+		{"/api/v1/notifications?offset=20", 1},
+		{"/api/v1/notifications?limit=100", 21},
+	} {
+		rr := doNotifyRequest(t, s, s.handleNotificationInbox, http.MethodGet, tc.path, "a", "", nil)
+		var result model.NotificationInbox
+		if err := json.Unmarshal(rr.Body.Bytes(), &result); err != nil || rr.Code != http.StatusOK {
+			t.Fatalf("%s: %d %s %v", tc.path, rr.Code, rr.Body.String(), err)
+		}
+		if len(result.Notifications) != tc.rows || result.Total != 21 {
+			t.Errorf("%s: rows=%d total=%d, want rows=%d total=21", tc.path, len(result.Notifications), result.Total, tc.rows)
+		}
+	}
+}

@@ -19,7 +19,7 @@ export interface NotificationInbox {
 
 export type InboxStatus = 'all' | 'unread' | 'read'
 
-export const INBOX_PAGE_SIZE = 50
+export const INBOX_PAGE_SIZE = 20
 
 export function listInbox(global: boolean, offset = 0, status: InboxStatus = 'all') {
   return apiGet<NotificationInbox>(`/api/v1/notifications${global ? '/global' : ''}?limit=${INBOX_PAGE_SIZE}&offset=${offset}&status=${status}`)

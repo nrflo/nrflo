@@ -53,3 +53,26 @@ func TestInboxScopePaginationAndReadState(t *testing.T) {
 		t.Fatalf("read state not persisted: %+v, %v", result, err)
 	}
 }
+
+func TestInboxListDefaultLimit(t *testing.T) {
+	t.Parallel()
+	database := newTestDB(t)
+	r := NewNotificationInboxRepo(database, clock.Real())
+	for i := 0; i < 21; i++ {
+		if err := r.Insert(&model.InboxNotification{ProjectID: "p", EventType: "orchestration.completed", Payload: []byte("{}")}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p := "p"
+	for _, tc := range []struct{ limit, offset, rows int }{
+		{0, 0, 20}, {-1, 0, 20}, {101, 0, 20}, {100, 0, 21}, {20, 20, 1},
+	} {
+		res, err := r.List(&p, model.InboxStatusAll, tc.limit, tc.offset)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(res.Notifications) != tc.rows || res.Total != 21 {
+			t.Errorf("List(limit=%d, offset=%d): rows=%d total=%d, want rows=%d total=21", tc.limit, tc.offset, len(res.Notifications), res.Total, tc.rows)
+		}
+	}
+}

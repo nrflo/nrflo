@@ -32,6 +32,7 @@ func (r *NotificationInboxRepo) Insert(n *model.InboxNotification) error {
 
 // A nil project selects the combined inbox; a pointer selects exactly one scope.
 // Total counts the status-filtered set; Unread always counts the whole scope.
+// A limit outside 1..100 defaults to 20.
 func (r *NotificationInboxRepo) List(project *string, status model.InboxStatus, limit, offset int) (*model.NotificationInbox, error) {
 	where, args := inboxScope(project)
 	pred := inboxStatusPredicate(status)
@@ -40,7 +41,7 @@ func (r *NotificationInboxRepo) List(project *string, status model.InboxStatus, 
 		return nil, err
 	}
 	if limit <= 0 || limit > 100 {
-		limit = 50
+		limit = 20
 	}
 	if offset < 0 {
 		offset = 0

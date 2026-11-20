@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { getShims, detailReturn } from '@/test/projectWorkflowMocks'
 import { ProjectWorkflowsPage } from './ProjectWorkflowsPage'
 import type { ProjectWorkflowResponse, ProjectAgentSessionsResponse, WorkflowState } from '@/types/workflow'
 
@@ -27,12 +28,19 @@ vi.mock('@/stores/projectStore', () => ({
 
 // WebSocket subscription is now handled by WebSocketProvider (no direct hook usage)
 
+vi.mock('@/hooks/useProjectWorkflowQueries', async () => {
+  const actual = await vi.importActual<typeof import('@/hooks/useProjectWorkflowQueries')>('@/hooks/useProjectWorkflowQueries')
+  return {
+    ...actual,
+    useProjectWorkflowWindow: vi.fn(),
+    useProjectInstanceDetail: vi.fn(),
+  }
+})
+
 vi.mock('@/hooks/useTickets', async () => {
   const actual = await vi.importActual<typeof import('@/hooks/useTickets')>('@/hooks/useTickets')
   return {
     ...actual,
-    useProjectWorkflow: vi.fn(),
-    useProjectAgentSessions: vi.fn(),
     useRunProjectWorkflow: vi.fn(),
     useStopProjectWorkflow: vi.fn(),
     useRestartProjectAgent: vi.fn(),
@@ -199,6 +207,7 @@ function renderPage() {
 
 describe('ProjectWorkflowsPage', () => {
   let useProjectWorkflow: any
+  let windowHook: any, detailHook: any
   let useProjectAgentSessions: any
   let useRunProjectWorkflow: any
   let useStopProjectWorkflow: any
@@ -209,8 +218,8 @@ describe('ProjectWorkflowsPage', () => {
 
   beforeEach(async () => {
     const hooks = await import('@/hooks/useTickets')
-    useProjectWorkflow = hooks.useProjectWorkflow as any
-    useProjectAgentSessions = hooks.useProjectAgentSessions as any
+    ;({ useProjectWorkflow, useProjectAgentSessions } = await getShims())
+    ;({ useProjectWorkflowWindow: windowHook, useProjectInstanceDetail: detailHook } = (await import('@/hooks/useProjectWorkflowQueries')) as any)
     useRunProjectWorkflow = hooks.useRunProjectWorkflow as any
     useStopProjectWorkflow = hooks.useStopProjectWorkflow as any
     useRestartProjectAgent = hooks.useRestartProjectAgent as any
@@ -279,19 +288,12 @@ describe('ProjectWorkflowsPage', () => {
   it('fetches project workflow data with correct projectId', () => {
     renderPage()
 
-    expect(useProjectWorkflow).toHaveBeenCalledWith(
-      'test-project',
-      expect.objectContaining({ enabled: true })
-    )
+    expect(windowHook).toHaveBeenCalledWith('test-project')
   })
 
-  it('fetches project agent sessions with correct projectId', () => {
+  it('fetches instance detail with correct projectId', () => {
     renderPage()
-
-    expect(useProjectAgentSessions).toHaveBeenCalledWith(
-      'test-project',
-      expect.objectContaining({ enabled: true })
-    )
+    expect(detailHook).toHaveBeenCalledWith('test-project', null)
   })
 
   describe('4-Tab Layout', () => {
@@ -836,10 +838,11 @@ describe('ProjectWorkflowsPage', () => {
         isLoading: false,
       })
 
-      useProjectAgentSessions.mockReturnValue({
-        data: multiInstanceSessionsResponse,
-        isLoading: false,
-      })
+      detailHook.mockImplementation((_p: string, iid: string | null) =>
+        detailReturn({
+          sessions: multiInstanceSessionsResponse.sessions.filter((s) => s.workflow_instance_id === iid),
+        })
+      )
 
       renderPage()
 
@@ -866,11 +869,8 @@ describe('ProjectWorkflowsPage', () => {
       // Click the second instance button (instance-beta is alphabetically second)
       await user.click(instanceButtons[1])
 
-      // WorkflowTabContent should now receive only beta's session (1 session from instance-beta)
-      await waitFor(() => {
-        const sessionsCount = screen.getByTestId('sessions-count')
-        expect(sessionsCount).toHaveTextContent('1')
-      })
+      await waitFor(() => expect(screen.getByTestId('sessions-count')).toHaveTextContent('1'))
+      expect(detailHook).toHaveBeenCalledWith('test-project', 'instance-beta')
     })
 
     it('returns all sessions when no instance is selected (resolvedInstanceId empty)', async () => {

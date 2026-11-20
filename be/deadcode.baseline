@@ -153,3 +153,4 @@ be/internal/spawner/apirun/provider/openai NewWithHTTPClient
 be/internal/spawner/apirun/provider/openaichat NewWithHTTPClient
 be/internal/spawner/apirun/provider/openrouter NewWithHTTPClient
 be/internal/ws NewTestClient
+be/internal/repo AgentSessionRepo.GetByProjectScope

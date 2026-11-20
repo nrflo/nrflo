@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { getShims } from '@/test/projectWorkflowMocks'
 import { ProjectWorkflowsPage } from './ProjectWorkflowsPage'
 import type { InputArtifactRef } from '@/types/artifact'
 
@@ -16,12 +17,19 @@ vi.mock('@/stores/projectStore', () => ({
     }),
 }))
 
+vi.mock('@/hooks/useProjectWorkflowQueries', async () => {
+  const actual = await vi.importActual<typeof import('@/hooks/useProjectWorkflowQueries')>('@/hooks/useProjectWorkflowQueries')
+  return {
+    ...actual,
+    useProjectWorkflowWindow: vi.fn(),
+    useProjectInstanceDetail: vi.fn(),
+  }
+})
+
 vi.mock('@/hooks/useTickets', async () => {
   const actual = await vi.importActual<typeof import('@/hooks/useTickets')>('@/hooks/useTickets')
   return {
     ...actual,
-    useProjectWorkflow: vi.fn(),
-    useProjectAgentSessions: vi.fn(),
     useRunProjectWorkflow: vi.fn(),
     useStopProjectWorkflow: vi.fn(),
     useRetryFailedProjectAgent: vi.fn(),
@@ -90,6 +98,8 @@ function renderPage() {
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
+let shims: Awaited<ReturnType<typeof getShims>>
+
 describe('ProjectWorkflowsPage — artifact upload integration', () => {
   let mockMutateAsync: ReturnType<typeof vi.fn>
 
@@ -101,8 +111,9 @@ describe('ProjectWorkflowsPage — artifact upload integration', () => {
     mockMutateAsync = vi.fn().mockResolvedValue({ instance_id: 'new-inst', session_id: null })
 
     const hooks = await import('@/hooks/useTickets')
-    ;(hooks.useProjectWorkflow as any).mockReturnValue({ data: emptyWorkflowData, isLoading: false })
-    ;(hooks.useProjectAgentSessions as any).mockReturnValue({ data: { project_id: 'test-project', sessions: [] }, isLoading: false })
+    shims = await getShims()
+    shims.useProjectWorkflow.mockReturnValue({ data: emptyWorkflowData })
+    shims.useProjectAgentSessions.mockReturnValue({ data: { project_id: 'test-project', sessions: [] } })
     ;(hooks.useRunProjectWorkflow as any).mockReturnValue({ mutateAsync: mockMutateAsync, isPending: false, isError: false, error: null })
     ;(hooks.useStopProjectWorkflow as any).mockReturnValue({ mutate: vi.fn(), isPending: false })
     ;(hooks.useRetryFailedProjectAgent as any).mockReturnValue({ mutate: vi.fn(), isPending: false, variables: null })
@@ -201,9 +212,10 @@ describe('ProjectWorkflowsPage — artifact upload integration', () => {
   it('successful run clears staged artifacts so next run has no input_artifacts', async () => {
     const user = userEvent.setup()
     const hooks = await import('@/hooks/useTickets')
+    void hooks
 
     // After the first run succeeds, page switches to Running; we set up data for that
-    ;(hooks.useProjectWorkflow as any).mockReturnValue({
+    shims.useProjectWorkflow.mockReturnValue({
       data: {
         project_id: 'test-project',
         has_workflow: true,

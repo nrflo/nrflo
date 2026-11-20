@@ -82,6 +82,8 @@ Four `protected` routes resume (`continue`, optional instructions) or fail (`fai
 
 `POST /api/v1/projects/{id}/workflow/run` accepts `endless_loop: bool` (mutually exclusive with `interactive`/`plan_mode`; requires project-scope workflow). `POST .../stop-endless-loop` toggles the graceful-stop flag on an active instance without interrupting the in-flight iteration. See `handlers_project_workflow.go` for validation details.
 
+`GET /api/v1/projects/{id}/workflow` and `/agents` return a window: all non-terminal instances, the newest `limit` terminal ones (default 20, clamped 1..100) and a pinned `instance_id`; `before=<instance_id>` pages older terminal history (bad cursor → 400) and the workflow response adds `has_more_history`/`next_before`. List entries carry no `findings`/`workflow_findings`; fetch them via `GET /api/v1/workflow-instances/{iid}/findings` (`handlers_instance_findings.go`, same guards as `/steps`).
+
 Instance listings (`handleGetProjectWorkflow`, `handleGetActiveWorkflows`) and workflow-def listings exclude leading-underscore hidden definitions (e.g. `_delegate_host`, `__spec_import__`) via `service.IsHiddenWorkflowName`.
 
 ## Plan Routes

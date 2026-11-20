@@ -2,15 +2,25 @@ package service
 
 import (
 	"encoding/json"
-	"strings"
 	"time"
 
 	"be/internal/model"
 	"be/internal/repo"
 )
 
-// buildV4State builds the v4-compatible response from a workflow instance
+// buildV4State builds the full v4 response: the summary plus findings and workflow_findings.
 func (s *WorkflowService) buildV4State(wi *model.WorkflowInstance) map[string]interface{} {
+	result := s.buildV4StateSummary(wi, newV4StateCache(s))
+	f := s.BuildInstanceFindings(wi)
+	result["findings"] = f.Findings
+	if f.WorkflowFindings != nil {
+		result["workflow_findings"] = f.WorkflowFindings
+	}
+	return result
+}
+
+// buildV4StateSummary builds the v4 response without findings/workflow_findings.
+func (s *WorkflowService) buildV4StateSummary(wi *model.WorkflowInstance, cache *v4StateCache) map[string]interface{} {
 	scopeType := wi.ScopeType
 	if scopeType == "" {
 		scopeType = "ticket"
@@ -26,7 +36,7 @@ func (s *WorkflowService) buildV4State(wi *model.WorkflowInstance) map[string]in
 	// the existing PhaseGraph renders dynamic layers with no separate read path.
 	materializedPhases, materializedPolicies, _ := LoadInstanceNodePhases(s.pool, s.clock, wi.ID)
 
-	if wf, err := s.GetWorkflowDef(wi.ProjectID, wi.WorkflowID); err == nil {
+	if wf, err := cache.workflowDef(wi.ProjectID, wi.WorkflowID); err == nil {
 		allPhases := append([]PhaseDef{}, wf.Phases...)
 		for _, p := range materializedPhases {
 			allPhases = append(allPhases, PhaseDef{NodeID: p.NodeID, Agent: p.Agent, Layer: p.Layer})
@@ -56,14 +66,16 @@ func (s *WorkflowService) buildV4State(wi *model.WorkflowInstance) map[string]in
 		result["phase_layers"] = phaseLayers
 	}
 	// Include per-layer pass policies (def-scoped + materialized) so the UI can render policy badges
-	policies, _ := NewWorkflowLayerPolicyService(s.pool, s.clock).GetLayerPolicies(wi.ProjectID, wi.WorkflowID)
+	policies, _ := cache.layerPolicies(wi.ProjectID, wi.WorkflowID)
 	if len(materializedPolicies) > 0 {
-		if policies == nil {
-			policies = make(map[int]string, len(materializedPolicies))
+		merged := make(map[int]string, len(policies)+len(materializedPolicies))
+		for layer, policy := range policies {
+			merged[layer] = policy
 		}
 		for layer, policy := range materializedPolicies {
-			policies[layer] = policy
+			merged[layer] = policy
 		}
+		policies = merged
 	}
 	if len(policies) > 0 {
 		result["layer_policies"] = policies
@@ -127,7 +139,7 @@ func (s *WorkflowService) buildV4State(wi *model.WorkflowInstance) map[string]in
 
 	// Total tokens used from each session's mode-specific model context window.
 	if wi.Status == model.WorkflowInstanceCompleted || wi.Status == model.WorkflowInstanceProjectCompleted {
-		ctxLengths := s.loadModelContextLengths()
+		ctxLengths := cache.contextLengths()
 		var totalTokens int64
 		for _, entry := range agentHistory {
 			if m, ok := entry.(map[string]interface{}); ok {
@@ -150,23 +162,9 @@ func (s *WorkflowService) buildV4State(wi *model.WorkflowInstance) map[string]in
 		result["total_tokens_used"] = totalTokens
 	}
 
-	// Combined findings: workflow-level + per-session
-	result["findings"] = s.BuildCombinedFindings(wi)
-
-	// Workflow-level findings from findings table (excluding internal keys starting with _)
+	// Workflow-level control findings (_callback/_finalize/_pause) surface as top-level fields.
 	wfRaw, _ := s.findingRepo.GetOwn("workflow_instance", wi.ID)
 	if len(wfRaw) > 0 {
-		filtered := make(map[string]interface{})
-		for k, v := range wfRaw {
-			if !strings.HasPrefix(k, "_") {
-				var parsed interface{}
-				json.Unmarshal(v, &parsed) //nolint:errcheck
-				filtered[k] = parsed
-			}
-		}
-		if len(filtered) > 0 {
-			result["workflow_findings"] = filtered
-		}
 		// Extract _callback as top-level field for frontend visualization
 		if cbRaw, ok := wfRaw["_callback"]; ok {
 			var cb map[string]interface{}

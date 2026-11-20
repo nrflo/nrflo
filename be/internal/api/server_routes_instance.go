@@ -10,4 +10,5 @@ func (s *Server) registerInstanceReadRoutes(protected func(string, http.HandlerF
 	protected("GET /api/v1/workflow-instances/{iid}/artifacts", s.handleListArtifacts)
 	protected("GET /api/v1/workflow-instances/{iid}/trace", s.handleGetWorkflowTrace)
 	protected("GET /api/v1/workflow-instances/{iid}/steps", s.handleGetStepCursors)
+	protected("GET /api/v1/workflow-instances/{iid}/findings", s.handleGetInstanceFindings)
 }

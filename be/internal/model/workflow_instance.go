@@ -34,6 +34,21 @@ const (
 	WorkflowInstanceWaitingApproval WorkflowInstanceStatus = "waiting_approval"
 )
 
+// TerminalWorkflowInstanceStatuses are the statuses a workflow instance never leaves.
+var TerminalWorkflowInstanceStatuses = []WorkflowInstanceStatus{
+	WorkflowInstanceCompleted, WorkflowInstanceFailed, WorkflowInstanceProjectCompleted,
+}
+
+// IsTerminalWorkflowInstanceStatus reports whether status is terminal.
+func IsTerminalWorkflowInstanceStatus(status WorkflowInstanceStatus) bool {
+	for _, t := range TerminalWorkflowInstanceStatuses {
+		if status == t {
+			return true
+		}
+	}
+	return false
+}
+
 // IsPlanSuspended returns true for the three plan-boundary statuses — the
 // engine is parked at the plan boundary, not running and not pause_after-waiting.
 func IsPlanSuspended(status WorkflowInstanceStatus) bool {

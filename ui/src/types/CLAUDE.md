@@ -9,7 +9,7 @@ TypeScript type definitions matching Go API models — one module per domain (`l
 | `ScopeType` | `'ticket' \| 'project'` — workflow scope type |
 | `WorkflowState` | Phase states, phase_order, scope_type, instance_id, findings, active_agents map (constructed server-side from `workflow_instances` + `agent_sessions` tables) |
 | `WorkflowResponse` | API response with agent_history at top level (ticket-scoped) |
-| `ProjectWorkflowResponse` | Project-scoped response. `all_workflows` keyed by instance_id (not workflow name) — multiple concurrent instances allowed; stop/restart/retry calls include `instance_id` to target one |
+| `ProjectWorkflowResponse` (`projectWorkflow.ts`) | Bounded project-scoped window: `has_more_history`/`next_before` cursor; list entries carry no findings (fetched per instance). `all_workflows` keyed by instance_id (not workflow name) — multiple concurrent instances allowed; stop/restart/retry calls include `instance_id` to target one |
 | `RestartDetail` | Per-restart enrichment: reason, duration_sec, context_left (optional), message_count |
 | `AgentHistoryEntry` | Agent execution record (session_id, agent_type, model_id, phase, duration, result, context_left, restart_details, optional effective_mode) |
 | `CompletedAgentRow` | Extends `AgentHistoryEntry` with `workflow_label` for the unified completed-agents table |

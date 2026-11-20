@@ -2,8 +2,6 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useProjectStore } from '@/stores/projectStore'
 import {
-  useProjectWorkflow,
-  useProjectAgentSessions,
   useProjectFindings,
   useRunProjectWorkflow,
   useStopProjectWorkflow,
@@ -15,6 +13,7 @@ import {
   useContinueProjectWorkflow,
   useFailProjectWorkflow,
 } from '@/hooks/useTickets'
+import { useProjectWorkflowWindow, useProjectInstanceDetail, withFindings, EMPTY_SESSIONS } from '@/hooks/useProjectWorkflowQueries'
 import { listWorkflowDefs } from '@/api/workflows'
 import { cancelUpload } from '@/api/artifacts'
 import { WorkflowTabContent } from './WorkflowTabContent'
@@ -31,7 +30,6 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Repeat, ChartGantt } from 'lucide-react'
 import { LaunchObserverButton } from '@/components/observer/LaunchObserverButton'
-import type { WorkflowState } from '@/types/workflow'
 import type { SelectedAgentData } from '@/components/workflow/PhaseGraph/types'
 import { useInteractiveSessionsStore } from '@/stores/interactiveSessionsStore'
 
@@ -59,13 +57,7 @@ export function ProjectWorkflowsPage() {
 
   // WebSocket subscription is handled by WebSocketProvider (project-wide)
 
-  const { data: workflowData } = useProjectWorkflow(currentProject, {
-    enabled: !!currentProject,
-  })
-
-  const { data: sessionsData } = useProjectAgentSessions(currentProject, {
-    enabled: !!currentProject,
-  })
+  const { allWorkflows, hasMoreHistory, loadOlder, loadingOlder } = useProjectWorkflowWindow(currentProject)
 
   const { data: projectFindings } = useProjectFindings(currentProject)
 
@@ -97,9 +89,6 @@ export function ProjectWorkflowsPage() {
     }
   }, [projectWorkflows, selectedWorkflowDef])
 
-  // all_workflows keyed by instance_id
-  const allWorkflows = (workflowData?.all_workflows ?? {}) as Record<string, WorkflowState>
-
   const { runningInstances, failedInstances, completedInstances } = useMemo(
     () => partitionWorkflowInstances(allWorkflows),
     [allWorkflows]
@@ -121,9 +110,20 @@ export function ProjectWorkflowsPage() {
   const resolvedInstanceId = (selectedInstanceId && tabInstances[selectedInstanceId])
     ? selectedInstanceId
     : instanceIds[0] || ''
-  const displayedState = (selectedInstanceId && tabInstances[selectedInstanceId])
+  const listState = (selectedInstanceId && tabInstances[selectedInstanceId])
     ? tabInstances[selectedInstanceId]
     : defaultState
+  const detail = useProjectInstanceDetail(currentProject, resolvedInstanceId || null)
+  const traceDetail = useProjectInstanceDetail(currentProject, traceInstanceId)
+  const displayedState = useMemo(
+    () => withFindings(listState, detail.findings, detail.workflowFindings),
+    [listState, detail.findings, detail.workflowFindings]
+  )
+  const traceState = useMemo(
+    () => withFindings(traceInstanceId ? allWorkflows[traceInstanceId] : null, traceDetail.findings, traceDetail.workflowFindings),
+    [allWorkflows, traceInstanceId, traceDetail.findings, traceDetail.workflowFindings]
+  )
+  const sessions = detail.sessions ?? EMPTY_SESSIONS
 
   // Build display labels: "workflow-name (#short-id)"
   const { selectorLabels, displayedWorkflowName } = useMemo(() => {
@@ -138,16 +138,6 @@ export function ProjectWorkflowsPage() {
       displayedWorkflowName: labels[resolvedInstanceId] ?? '',
     }
   }, [instanceIds, tabInstances, resolvedInstanceId])
-
-  const filteredSessions = useMemo(() => {
-    if (!sessionsData?.sessions || !resolvedInstanceId) return sessionsData?.sessions ?? []
-    return sessionsData.sessions.filter(s => s.workflow_instance_id === resolvedInstanceId)
-  }, [sessionsData?.sessions, resolvedInstanceId])
-
-  const traceSessions = useMemo(() => {
-    if (!sessionsData?.sessions || !traceInstanceId) return []
-    return sessionsData.sessions.filter(s => s.workflow_instance_id === traceInstanceId)
-  }, [sessionsData, traceInstanceId])
 
   const activeAgents = displayedState?.active_agents ?? {}
 
@@ -262,6 +252,7 @@ export function ProjectWorkflowsPage() {
         runningCount={runningCount}
         failedCount={failedCount}
         completedCount={completedCount}
+        moreHistory={hasMoreHistory}
       />
 
       {activeTab === 'run' && (
@@ -290,8 +281,8 @@ export function ProjectWorkflowsPage() {
       {traceInstanceId && (
         <ProjectTraceSection
           instanceId={traceInstanceId}
-          workflowState={allWorkflows[traceInstanceId]}
-          sessions={traceSessions}
+          workflowState={traceState ?? undefined}
+          sessions={traceDetail.sessions ?? EMPTY_SESSIONS}
           selectedPanelAgent={selectedPanelAgent}
           onAgentSelect={setSelectedPanelAgent}
           logPanelCollapsed={logPanelCollapsed}
@@ -314,7 +305,7 @@ export function ProjectWorkflowsPage() {
           displayedState={displayedState}
           displayedWorkflowName={displayedWorkflowName}
           selectorLabels={selectorLabels}
-          sessions={filteredSessions}
+          sessions={sessions}
           logPanelCollapsed={logPanelCollapsed}
           onToggleLogPanel={() => setLogPanelCollapsed((p) => !p)}
           selectedPanelAgent={selectedPanelAgent}
@@ -322,6 +313,9 @@ export function ProjectWorkflowsPage() {
           onResumeSession={handleResumeSession}
           resumePending={resumeSessionMutation.isPending}
           projectFindings={projectFindings}
+          hasMoreHistory={hasMoreHistory}
+          onLoadOlder={loadOlder}
+          loadingOlder={loadingOlder}
           headerExtra={
             <LaunchObserverButton
               payload={{ scope: 'workflow', project_id: currentProject, workflow_id: displayedState?.workflow ?? displayedWorkflowName }}
@@ -342,7 +336,7 @@ export function ProjectWorkflowsPage() {
           displayedState={displayedState}
           displayedWorkflowName={displayedWorkflowName}
           selectorLabels={selectorLabels}
-          sessions={filteredSessions}
+          sessions={sessions}
           logPanelCollapsed={logPanelCollapsed}
           onToggleLogPanel={() => setLogPanelCollapsed((p) => !p)}
           selectedPanelAgent={selectedPanelAgent}
@@ -350,6 +344,9 @@ export function ProjectWorkflowsPage() {
           onResumeSession={handleResumeSession}
           resumePending={resumeSessionMutation.isPending}
           projectFindings={projectFindings}
+          hasMoreHistory={hasMoreHistory}
+          onLoadOlder={loadOlder}
+          loadingOlder={loadingOlder}
           onRetryFailed={(sessionId) =>
             currentProject &&
             retryFailedMutation.mutate({
@@ -429,7 +426,7 @@ export function ProjectWorkflowsPage() {
             isOrchestrated={isOrchestrated}
             hasActivePhase={hasActivePhase}
             activeAgents={activeAgents}
-            sessions={filteredSessions}
+            sessions={sessions}
             logPanelCollapsed={logPanelCollapsed}
             onToggleLogPanel={() => setLogPanelCollapsed((p) => !p)}
             selectedPanelAgent={selectedPanelAgent}

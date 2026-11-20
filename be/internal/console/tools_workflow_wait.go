@@ -82,7 +82,7 @@ func (h workflowWaitHandler) Invoke(ctx context.Context, env apirun.ToolEnv, inp
 			return err.Error(), true, nil
 		}
 		digest := computeWaitDigest(state)
-		terminal := isTerminalInstanceStatus(wi.Status)
+		terminal := model.IsTerminalWorkflowInstanceStatus(wi.Status)
 		isBaseline := args.SinceDigest == ""
 		if terminal || isBaseline || digest != args.SinceDigest {
 			out, isErr := h.marshalWaitResult(wi, state, digest, digest != args.SinceDigest, terminal, isBaseline)
@@ -191,15 +191,6 @@ func buildTrackingState(state map[string]interface{}, isBaseline bool) map[strin
 		out["workflow_final_result"] = v
 	}
 	return out
-}
-
-func isTerminalInstanceStatus(s model.WorkflowInstanceStatus) bool {
-	switch s {
-	case model.WorkflowInstanceCompleted, model.WorkflowInstanceFailed, model.WorkflowInstanceProjectCompleted:
-		return true
-	default:
-		return false
-	}
 }
 
 // computeWaitDigest hashes the transition-relevant slice of the v4 state:

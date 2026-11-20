@@ -53,19 +53,11 @@ func (s *WorkflowService) BuildTrace(iid string, opts TraceOptions) (*types.Trac
 		Origin:          wi.Origin,
 		OriginSessionID: wi.OriginSessionID,
 	}
-	if isTerminalInstanceStatus(wi.Status) {
+	if model.IsTerminalWorkflowInstanceStatus(wi.Status) {
 		ended := wi.UpdatedAt.Format(time.RFC3339Nano)
 		resp.EndedAt = &ended
 	}
 	return resp, nil
-}
-
-func isTerminalInstanceStatus(st model.WorkflowInstanceStatus) bool {
-	switch st {
-	case model.WorkflowInstanceCompleted, model.WorkflowInstanceFailed, model.WorkflowInstanceProjectCompleted:
-		return true
-	}
-	return false
 }
 
 // loadTraceChildren lists sub-workflow runs launched by this instance (one
@@ -83,7 +75,7 @@ func (s *WorkflowService) loadTraceChildren(iid string) []types.TraceChildRun {
 			Status:     string(wi.Status),
 			StartedAt:  wi.CreatedAt.Format(time.RFC3339Nano),
 		}
-		if isTerminalInstanceStatus(wi.Status) {
+		if model.IsTerminalWorkflowInstanceStatus(wi.Status) {
 			ended := wi.UpdatedAt.Format(time.RFC3339Nano)
 			child.EndedAt = &ended
 		}

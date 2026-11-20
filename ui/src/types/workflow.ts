@@ -141,14 +141,6 @@ export interface WorkflowResponse {
   parse_error?: string
 }
 
-export interface ProjectWorkflowResponse {
-  project_id: string
-  has_workflow: boolean
-  state: WorkflowState
-  workflows?: string[]                           // deduplicated workflow names
-  all_workflows?: Record<string, WorkflowState>  // keyed by instance_id
-}
-
 export interface UpdateWorkflowRequest {
   state?: Record<string, unknown>
   phase?: string
@@ -231,11 +223,6 @@ export interface SessionMessagesResponse {
 
 export interface AgentSessionsResponse {
   ticket_id: string
-  sessions: AgentSession[]
-}
-
-export interface ProjectAgentSessionsResponse {
-  project_id: string
   sessions: AgentSession[]
 }
 

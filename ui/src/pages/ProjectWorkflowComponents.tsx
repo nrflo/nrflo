@@ -81,25 +81,27 @@ export function ProjectWorkflowTabBar({
   runningCount,
   failedCount,
   completedCount,
+  moreHistory,
 }: {
   activeTab: ProjectWorkflowTabId
   onTabSwitch: (tab: ProjectWorkflowTabId) => void
   runningCount: number
   failedCount: number
   completedCount: number
+  moreHistory?: boolean
 }) {
-  const tabs: { id: ProjectWorkflowTabId; label: string; icon?: typeof Play; count?: number }[] = [
+  const tabs: { id: ProjectWorkflowTabId; label: string; icon?: typeof Play; count?: number; more?: boolean }[] = [
     { id: 'run', label: 'Run Workflow', icon: Play },
     { id: 'running', label: 'Running', count: runningCount },
-    { id: 'failed', label: 'Failed', icon: XCircle, count: failedCount },
-    { id: 'completed', label: 'Completed', icon: CheckCircle, count: completedCount },
+    { id: 'failed', label: 'Failed', icon: XCircle, count: failedCount, more: moreHistory },
+    { id: 'completed', label: 'Completed', icon: CheckCircle, count: completedCount, more: moreHistory },
     { id: 'findings', label: 'Findings', icon: Bookmark },
   ]
 
   return (
     <div className="border-b border-border">
       <div className="flex gap-1">
-        {tabs.map(({ id, label, icon: Icon, count }) => (
+        {tabs.map(({ id, label, icon: Icon, count, more }) => (
           <button
             key={id}
             onClick={() => onTabSwitch(id)}
@@ -111,7 +113,7 @@ export function ProjectWorkflowTabBar({
             )}
           >
             {Icon && <Icon className="h-4 w-4" />}
-            {count !== undefined ? `${label} (${count})` : label}
+            {count !== undefined ? `${label} (${count}${more ? '+' : ''})` : label}
           </button>
         ))}
       </div>

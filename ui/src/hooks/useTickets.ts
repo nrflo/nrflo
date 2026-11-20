@@ -6,8 +6,6 @@ import {
 } from '@tanstack/react-query'
 import { runWorkflow, stopWorkflow, restartAgent, retryFailedAgent, takeControl, exitInteractive, killInteractive, resumeSession, continueWorkflow, failWorkflow } from '@/api/workflows'
 import {
-  getProjectWorkflow,
-  getProjectAgentSessions,
   getProjectFindings,
   upsertProjectFinding,
   deleteProjectFinding,
@@ -50,7 +48,7 @@ import type {
   StatusResponse,
   DailyStats,
 } from '@/types/ticket'
-import type { WorkflowResponse, ProjectWorkflowResponse, UpdateWorkflowRequest, AgentSessionsResponse, ProjectAgentSessionsResponse, RunWorkflowRequest, ProjectWorkflowRunRequest, RestartAgentRequest, SessionMessagesResponse, TakeControlRequest, TakeControlResponse, ExitInteractiveRequest, ResumeSessionRequest, ContinueWorkflowRequest, FailWorkflowRequest } from '@/types/workflow'
+import type { WorkflowResponse, UpdateWorkflowRequest, AgentSessionsResponse, RunWorkflowRequest, ProjectWorkflowRunRequest, RestartAgentRequest, SessionMessagesResponse, TakeControlRequest, TakeControlResponse, ExitInteractiveRequest, ResumeSessionRequest, ContinueWorkflowRequest, FailWorkflowRequest } from '@/types/workflow'
 import { useProjectStore } from '@/stores/projectStore'
 
 // Query keys factory
@@ -365,32 +363,6 @@ export const projectWorkflowKeys = {
   workflow: (projectId: string) => [...projectWorkflowKeys.all, projectId] as const,
   agentSessions: (projectId: string) => [...projectWorkflowKeys.all, 'agents', projectId] as const,
   findings: (projectId: string) => [...projectWorkflowKeys.all, 'findings', projectId] as const,
-}
-
-export function useProjectWorkflow(
-  projectId: string,
-  options?: Omit<UseQueryOptions<ProjectWorkflowResponse>, 'queryKey' | 'queryFn'>
-) {
-  const projectsLoaded = useProjectStore((s) => s.projectsLoaded)
-  return useQuery({
-    queryKey: projectWorkflowKeys.workflow(projectId),
-    queryFn: () => getProjectWorkflow(projectId),
-    enabled: projectsLoaded && !!projectId && (options?.enabled ?? true),
-    ...options,
-  })
-}
-
-export function useProjectAgentSessions(
-  projectId: string,
-  options?: Omit<UseQueryOptions<ProjectAgentSessionsResponse>, 'queryKey' | 'queryFn'>
-) {
-  const projectsLoaded = useProjectStore((s) => s.projectsLoaded)
-  return useQuery({
-    queryKey: projectWorkflowKeys.agentSessions(projectId),
-    queryFn: () => getProjectAgentSessions(projectId),
-    enabled: projectsLoaded && !!projectId && (options?.enabled ?? true),
-    ...options,
-  })
 }
 
 export function useProjectFindings(projectId: string) {

@@ -36,11 +36,13 @@ curl --fail-with-body -sS \
   "$NRFLO_SERVER_URL/api/v1/projects/$NRFLO_PROJECT/workflow?instance_id=$NRFLO_INSTANCE"
 ```
 
-Use `all_workflows[instance_id]` to select the exact run. The response's `state`
-can fall back to another run when the requested ID is absent; do not infer
-successful lookup from HTTP 200 alone. Each run includes `status`, combined
-`findings` (keys include node/model identifiers), and `workflow_final_result` when written.
-The summary is optional; consume structured findings for machine decisions.
+Use `all_workflows[instance_id]` to select the exact run; the requested
+`instance_id` is always present in `all_workflows` (alongside all non-terminal runs
+and the newest terminal ones). The response's `state` can fall back to another run
+when the ID is unknown; do not infer successful lookup from HTTP 200 alone. Each
+run includes `status` and `workflow_final_result` when written, but no `findings`.
+Fetch structured findings (combined per-node findings plus `workflow_findings`) from
+`GET /api/v1/workflow-instances/$NRFLO_INSTANCE/findings` and consume those for machine decisions.
 
 `waiting` and plan-related states require operator/plan action. Treat
 `completed`, `project_completed`, and `failed` as terminal. Bound client timeouts and
@@ -48,6 +50,7 @@ backoff when reading status. The NRFLO web UI uses WebSockets for live updates.
 
 For an existing instance, these read routes provide additional execution data:
 
+- `GET /api/v1/workflow-instances/{instance_id}/findings`
 - `GET /api/v1/workflow-instances/{instance_id}/artifacts`
 - `GET /api/v1/workflow-instances/{instance_id}/trace`
 

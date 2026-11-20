@@ -1,10 +1,8 @@
 import { apiGet, apiPost, apiDelete } from './client'
 import type {
-  ProjectWorkflowResponse,
   ProjectWorkflowRunRequest,
   RunWorkflowResponse,
   RestartAgentRequest,
-  ProjectAgentSessionsResponse,
   TakeControlRequest,
   TakeControlResponse,
   ExitInteractiveRequest,
@@ -12,15 +10,23 @@ import type {
   ContinueWorkflowRequest,
   FailWorkflowRequest,
 } from '@/types/workflow'
+import type {
+  ProjectWorkflowResponse,
+  ProjectAgentSessionsResponse,
+  WorkflowInstanceFindingsResponse,
+} from '@/types/projectWorkflow'
 
-/** Get workflow state for a project (all project-scoped instances) */
+/** Get one bounded window of project-scoped instances; `before` is the cursor from the previous page */
 export async function getProjectWorkflow(
   projectId: string,
-  workflow?: string
+  opts?: { before?: string; limit?: number }
 ): Promise<ProjectWorkflowResponse> {
-  const params = workflow ? `?workflow=${encodeURIComponent(workflow)}` : ''
+  const params = new URLSearchParams()
+  if (opts?.before) params.set('before', opts.before)
+  if (opts?.limit) params.set('limit', String(opts.limit))
+  const qs = params.toString()
   return apiGet<ProjectWorkflowResponse>(
-    `/api/v1/projects/${encodeURIComponent(projectId)}/workflow${params}`
+    `/api/v1/projects/${encodeURIComponent(projectId)}/workflow${qs ? `?${qs}` : ''}`
   )
 }
 
@@ -46,12 +52,22 @@ export async function stopProjectWorkflow(
   )
 }
 
-/** Get agent sessions for a project (all project-scoped instances) */
+/** Get agent sessions for one project-scoped instance */
 export async function getProjectAgentSessions(
-  projectId: string
+  projectId: string,
+  instanceId: string
 ): Promise<ProjectAgentSessionsResponse> {
   return apiGet<ProjectAgentSessionsResponse>(
-    `/api/v1/projects/${encodeURIComponent(projectId)}/agents`
+    `/api/v1/projects/${encodeURIComponent(projectId)}/agents?instance_id=${encodeURIComponent(instanceId)}`
+  )
+}
+
+/** Get findings for one workflow instance */
+export async function getWorkflowInstanceFindings(
+  instanceId: string
+): Promise<WorkflowInstanceFindingsResponse> {
+  return apiGet<WorkflowInstanceFindingsResponse>(
+    `/api/v1/workflow-instances/${encodeURIComponent(instanceId)}/findings`
   )
 }
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { WorkflowTabContent } from './WorkflowTabContent'
 import { WorkflowInstanceTable } from './WorkflowInstanceTable'
+import { Button } from '@/components/ui/Button'
 import type { WorkflowState, AgentSession } from '@/types/workflow'
 import type { SelectedAgentData } from '@/components/workflow/PhaseGraph/types'
 
@@ -26,6 +27,9 @@ interface ProjectTerminalTabProps {
   onRetryFailed?: (sessionId: string) => void
   retryingSessionId?: string | null
   headerExtra?: ReactNode
+  hasMoreHistory?: boolean
+  onLoadOlder?: () => void
+  loadingOlder?: boolean
 }
 
 /** Completed/Failed project tab: paginated instance table + read-only workflow view. */
@@ -51,6 +55,9 @@ export function ProjectTerminalTab({
   onRetryFailed,
   retryingSessionId,
   headerExtra,
+  hasMoreHistory,
+  onLoadOlder,
+  loadingOlder,
 }: ProjectTerminalTabProps) {
   return (
     <>
@@ -62,6 +69,11 @@ export function ProjectTerminalTab({
         onDelete={onDelete}
         onTrace={onTrace}
       />
+      {hasMoreHistory && (
+        <Button variant="outline" size="sm" onClick={onLoadOlder} disabled={loadingOlder}>
+          Load older
+        </Button>
+      )}
       <WorkflowTabContent
         ticketId={undefined}
         hasWorkflow={instanceIds.length > 0}

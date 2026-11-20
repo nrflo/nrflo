@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { getShims } from '@/test/projectWorkflowMocks'
 import { ProjectWorkflowsPage } from './ProjectWorkflowsPage'
 import type { WorkflowState } from '@/types/workflow'
 
@@ -14,12 +15,19 @@ vi.mock('@/stores/projectStore', () => ({
     }),
 }))
 
+vi.mock('@/hooks/useProjectWorkflowQueries', async () => {
+  const actual = await vi.importActual<typeof import('@/hooks/useProjectWorkflowQueries')>('@/hooks/useProjectWorkflowQueries')
+  return {
+    ...actual,
+    useProjectWorkflowWindow: vi.fn(),
+    useProjectInstanceDetail: vi.fn(),
+  }
+})
+
 vi.mock('@/hooks/useTickets', async () => {
   const actual = await vi.importActual<typeof import('@/hooks/useTickets')>('@/hooks/useTickets')
   return {
     ...actual,
-    useProjectWorkflow: vi.fn(),
-    useProjectAgentSessions: vi.fn(),
     useRunProjectWorkflow: vi.fn(),
     useStopProjectWorkflow: vi.fn(),
     useRetryFailedProjectAgent: vi.fn(),
@@ -91,8 +99,7 @@ describe('ProjectWorkflowsPage — Completed tab instance selection', () => {
 
   beforeEach(async () => {
     const hooks = await import('@/hooks/useTickets')
-    useProjectWorkflow = hooks.useProjectWorkflow as any
-    useProjectAgentSessions = hooks.useProjectAgentSessions as any
+    ;({ useProjectWorkflow, useProjectAgentSessions } = await getShims())
     useRunProjectWorkflow = hooks.useRunProjectWorkflow as any
     useStopProjectWorkflow = hooks.useStopProjectWorkflow as any
     useRetryFailedProjectAgent = hooks.useRetryFailedProjectAgent as any

@@ -20,7 +20,6 @@ import type { ReactNode } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { useWebSocket } from './useWebSocket'
 import { useConnectionsStore } from '../stores/connectionsStore'
-import { clearSeqs, setLastSeq, persistSeqs } from './useWSReducer'
 import { createTestQueryClient } from '../test/utils'
 
 // ------- Mock WebSocket -------
@@ -91,7 +90,6 @@ describe('useWebSocket — getWebSocketUrl (via MockWS constructor arg)', () => 
 
   beforeEach(() => {
     wsInstances.length = 0
-    clearSeqs()
     sessionStorage.clear()
     origWS = global.WebSocket
     global.WebSocket = MockWS as unknown as typeof WebSocket
@@ -100,7 +98,6 @@ describe('useWebSocket — getWebSocketUrl (via MockWS constructor arg)', () => 
 
   afterEach(() => {
     global.WebSocket = origWS
-    clearSeqs()
     sessionStorage.clear()
     useConnectionsStore.setState({ list: [LOCAL], activeId: 'local' })
     vi.restoreAllMocks()
@@ -138,7 +135,6 @@ describe('useWebSocket — connection switch teardown + reconnect', () => {
 
   beforeEach(() => {
     wsInstances.length = 0
-    clearSeqs()
     sessionStorage.clear()
     origWS = global.WebSocket
     global.WebSocket = MockWS as unknown as typeof WebSocket
@@ -147,13 +143,12 @@ describe('useWebSocket — connection switch teardown + reconnect', () => {
 
   afterEach(() => {
     global.WebSocket = origWS
-    clearSeqs()
     sessionStorage.clear()
     useConnectionsStore.setState({ list: [LOCAL], activeId: 'local' })
     vi.restoreAllMocks()
   })
 
-  it('closes old socket, clears seqs, and opens new socket with remote URL on switch', () => {
+  it('closes old socket and opens new socket with remote URL on switch', () => {
     useConnectionsStore.setState({ list: [LOCAL, REMOTE], activeId: 'local' })
 
     const { unmount } = renderHook(() => useWebSocket({ enabled: true }), {
@@ -165,11 +160,6 @@ describe('useWebSocket — connection switch teardown + reconnect', () => {
     expect(wsInstances[0].url).toBe('ws://localhost:5175/api/v1/ws')
     const firstWs = wsInstances[0]
 
-    // Plant seq data to verify resetSeqs fires
-    setLastSeq('local:', 10)
-    persistSeqs()
-    expect(sessionStorage.getItem('ws_last_seqs')).not.toBeNull()
-
     // Switch active connection
     act(() => {
       useConnectionsStore.getState().setActive('remote-ws-test')
@@ -177,9 +167,6 @@ describe('useWebSocket — connection switch teardown + reconnect', () => {
 
     // Old socket must be closed
     expect(firstWs.close).toHaveBeenCalled()
-
-    // Seq state must be wiped
-    expect(sessionStorage.getItem('ws_last_seqs')).toBeNull()
 
     // New socket created with remote URL
     expect(wsInstances).toHaveLength(2)

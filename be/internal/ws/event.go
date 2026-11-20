@@ -115,16 +115,13 @@ const (
 
 // Event represents a WebSocket event to broadcast
 type Event struct {
-	ProtocolVersion int                    `json:"protocol_version,omitempty"`
-	Type            string                 `json:"type"`
-	ProjectID       string                 `json:"project_id"`
-	TicketID        string                 `json:"ticket_id"`
-	Workflow        string                 `json:"workflow,omitempty"`
-	Timestamp       string                 `json:"timestamp"`
-	Sequence        int64                  `json:"sequence,omitempty"`
-	Entity          string                 `json:"entity,omitempty"`
-	Data            map[string]interface{} `json:"data,omitempty"`
-	SessionID       string                 `json:"session_id,omitempty"`
+	Type      string                 `json:"type"`
+	ProjectID string                 `json:"project_id"`
+	TicketID  string                 `json:"ticket_id"`
+	Workflow  string                 `json:"workflow,omitempty"`
+	Timestamp string                 `json:"timestamp"`
+	Data      map[string]interface{} `json:"data,omitempty"`
+	SessionID string                 `json:"session_id,omitempty"`
 }
 
 // NewEvent creates a new event. Timestamp is assigned later by Hub.broadcastEvent().

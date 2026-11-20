@@ -26,7 +26,7 @@ npx tsc --noEmit                      # TypeScript check only
 
 ## Real-Time Updates
 
-WebSocket-based; no REST polling. Single socket per tab: `WebSocketProvider` in `src/providers/WebSocketProvider.tsx:1`. Components subscribe via `useWebSocketSubscription(ticketId)`. Core connection hook with reconnect, cursor resume, snapshot hydration, and heartbeat: `ui/src/hooks/useWebSocket.ts`. Full protocol v2 specification and event-type list: [hooks/CLAUDE.md](src/hooks/CLAUDE.md).
+WebSocket-based; no REST polling. Single socket per tab: `WebSocketProvider` in `src/providers/WebSocketProvider.tsx:1`. Components subscribe via `useWebSocketSubscription(ticketId)`. Core connection hook with reconnect (every (re)connect invalidates active queries): `ui/src/hooks/useWebSocket.ts`. Full protocol v2 specification and event-type list: [hooks/CLAUDE.md](src/hooks/CLAUDE.md).
 
 ## Auth
 

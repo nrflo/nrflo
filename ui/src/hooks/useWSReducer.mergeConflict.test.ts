@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
-import { clearSeqs, dispatchV2Event } from './useWSReducer'
+import { dispatchV2Event } from './useWSReducer'
 import type { WSEventV2 } from './useWSProtocol'
 import type { WSEventType } from './useWebSocket'
 
@@ -9,7 +9,6 @@ describe('useWSReducer — merge conflict handlers', () => {
 
   beforeEach(() => {
     qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    clearSeqs()
   })
 
   function makeEvent(type: WSEventType, seq: number, overrides: Partial<WSEventV2> = {}): WSEventV2 {
@@ -18,8 +17,6 @@ describe('useWSReducer — merge conflict handlers', () => {
       project_id: 'proj1',
       ticket_id: 'tick1',
       timestamp: '2026-01-01T00:00:00Z',
-      sequence: seq,
-      protocol_version: 2,
       data: {},
       ...overrides,
     }
@@ -97,26 +94,4 @@ describe('useWSReducer — merge conflict handlers', () => {
     })
   })
 
-  describe('event type registration', () => {
-    it('merge.conflict_resolving is handled (returns true)', () => {
-      expect(dispatchV2Event(makeEvent('merge.conflict_resolving', 30), qc)).toBe(true)
-    })
-
-    it('merge.conflict_resolved is handled (returns true)', () => {
-      expect(dispatchV2Event(makeEvent('merge.conflict_resolved', 31), qc)).toBe(true)
-    })
-
-    it('merge.conflict_failed is handled (returns true)', () => {
-      expect(dispatchV2Event(makeEvent('merge.conflict_failed', 32), qc)).toBe(true)
-    })
-
-    it('duplicate events are deduplicated', () => {
-      const spy = vi.spyOn(qc, 'invalidateQueries')
-      const event = makeEvent('merge.conflict_resolving', 99)
-      dispatchV2Event(event, qc)
-      const firstCount = spy.mock.calls.length
-      expect(dispatchV2Event(event, qc)).toBe(false)
-      expect(spy.mock.calls.length).toBe(firstCount)
-    })
-  })
 })

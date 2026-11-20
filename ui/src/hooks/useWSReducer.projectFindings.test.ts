@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
-import { clearSeqs, dispatchV2Event } from './useWSReducer'
+import { dispatchV2Event } from './useWSReducer'
 import { projectWorkflowKeys } from './useTickets'
 import type { WSEventV2 } from './useWSProtocol'
 
@@ -11,13 +11,9 @@ describe('useWSReducer - project_findings.updated', () => {
   beforeEach(() => {
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     spy = vi.spyOn(queryClient, 'invalidateQueries')
-    clearSeqs()
     sessionStorage.clear()
   })
 
-  afterEach(() => {
-    clearSeqs()
-  })
 
   it('invalidates project findings query key', () => {
     const event: WSEventV2 = {
@@ -25,8 +21,6 @@ describe('useWSReducer - project_findings.updated', () => {
       project_id: 'proj1',
       ticket_id: '',
       timestamp: '2026-01-01T00:00:00Z',
-      sequence: 1,
-      protocol_version: 2,
     }
 
     dispatchV2Event(event, queryClient)
@@ -44,8 +38,6 @@ describe('useWSReducer - project_findings.updated', () => {
       project_id: 'proj2',
       ticket_id: '',
       timestamp: '2026-01-01T00:00:00Z',
-      sequence: 1,
-      protocol_version: 2,
     }
 
     dispatchV2Event(event, queryClient)
@@ -63,8 +55,6 @@ describe('useWSReducer - project_findings.updated', () => {
       project_id: 'my-project',
       ticket_id: '',
       timestamp: '2026-01-01T00:00:00Z',
-      sequence: 1,
-      protocol_version: 2,
     }
 
     dispatchV2Event(event, queryClient)

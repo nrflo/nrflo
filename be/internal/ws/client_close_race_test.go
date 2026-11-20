@@ -25,24 +25,3 @@ func TestClient_TrySendAfterClose(t *testing.T) {
 		t.Error("trySend after double close = true, want false")
 	}
 }
-
-// TestStreamSnapshot_AfterClose_NoPanic reproduces the server crash surfaced by
-// the pre-release run: a detached replay/snapshot goroutine streaming to a
-// client whose send channel was already closed (client unregistered mid-stream)
-// used to panic with "send on closed channel" and take down the whole process
-// (ws/snapshot.go -> ws/replay.go:sendControlEvent). The send sites now route
-// through trySend, so the goroutine drops its writes instead of crashing.
-func TestStreamSnapshot_AfterClose_NoPanic(t *testing.T) {
-	hub := NewHub(clock.Real())
-	hub.SetSnapshotProvider(&mockSnapshotProvider{
-		chunks: []SnapshotChunk{
-			{Entity: EntityWorkflowState, Data: map[string]interface{}{"status": "active"}},
-		},
-	})
-	c, _ := NewTestClient(hub, "t1")
-	c.closeSend() // client unregistered before the detached goroutine runs
-
-	// Neither of these may panic on the closed send channel.
-	streamSnapshot(c, "proj", "ticket", hub)
-	sendControlEvent(c, EventResyncRequired, "proj", "ticket", nil)
-}

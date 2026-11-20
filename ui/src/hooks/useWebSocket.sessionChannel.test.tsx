@@ -21,8 +21,6 @@ import type { ReactNode } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { useWebSocket } from './useWebSocket'
 import { useConnectionsStore } from '../stores/connectionsStore'
-import { clearSeqs, getLastSeq } from './useWSReducer'
-import { subscriptionKey } from './useWSProtocol'
 import { createTestQueryClient } from '../test/utils'
 
 class MockWS {
@@ -78,7 +76,6 @@ function deliver(idx: number, payload: unknown) {
 describe('useWebSocket — session channel', () => {
   beforeEach(() => {
     wsInstances.length = 0
-    clearSeqs()
     sessionStorage.clear()
     global.WebSocket = MockWS as unknown as typeof WebSocket
     useConnectionsStore.setState({ list: [LOCAL], activeId: 'local' })
@@ -89,7 +86,6 @@ describe('useWebSocket — session channel', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.restoreAllMocks()
-    clearSeqs()
     sessionStorage.clear()
     useConnectionsStore.setState({ list: [LOCAL], activeId: 'local' })
   })
@@ -150,35 +146,7 @@ describe('useWebSocket — session channel', () => {
     unmount()
   })
 
-  it('an envelope carrying session_id never reaches seq tracking, even with a sequence number', () => {
-    const { Wrapper } = makeWrapper()
-    const { unmount } = renderHook(() => useWebSocket({ enabled: true }), { wrapper: Wrapper })
-
-    openSocket(0)
-    const subKey = subscriptionKey('proj-1', 'TICKET-1')
-    expect(getLastSeq(subKey)).toBeUndefined()
-
-    // Regression guard: this envelope looks like a normal seq-tracked event
-    // (project_id/ticket_id/sequence) but also carries session_id, which
-    // must force the early return before dispatchV2Event's seq bookkeeping.
-    act(() => {
-      deliver(0, {
-        type: 'console_chat.delta',
-        project_id: 'proj-1',
-        ticket_id: 'TICKET-1',
-        session_id: 'sid-1',
-        sequence: 7,
-        protocol_version: 2,
-        timestamp: '2026-01-01T00:00:00Z',
-        data: { item_id: 'item-1', text: 'hi' },
-      })
-    })
-
-    expect(getLastSeq(subKey)).toBeUndefined()
-    unmount()
-  })
-
-  it('a session-scoped messages.updated invalidates only session-messages, not the seq-tracked path', () => {
+  it('a session-scoped messages.updated invalidates only session-messages, not the reducer path', () => {
     const { Wrapper, qc } = makeWrapper()
     const invalidateSpy = vi.spyOn(qc, 'invalidateQueries')
     const { unmount } = renderHook(() => useWebSocket({ enabled: true }), { wrapper: Wrapper })

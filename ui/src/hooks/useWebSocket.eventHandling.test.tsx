@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
 import type { WSEvent } from './useWebSocket'
-import { ticketKeys, projectWorkflowKeys, dailyStatsKeys } from './useTickets'
-import { chainKeys } from './useChains'
+import { ticketKeys, projectWorkflowKeys } from './useTickets'
+import { invalidateAllQueries } from './useWSBootstrap'
 
 /**
  * Test suite for ticket.updated event handling in useWebSocket
@@ -117,30 +117,6 @@ describe('useWebSocket - ticket.updated event handling logic', () => {
 
     expect(statusCalls.length).toBe(2)
     expect(listsCalls.length).toBe(2)
-  })
-
-  it('duplicate ticket.updated events are idempotent', () => {
-    const event: WSEvent = {
-      type: 'ticket.updated',
-      project_id: 'test-project',
-      ticket_id: 'TICKET-DUP',
-      timestamp: '2026-01-01T00:00:00Z',
-    }
-
-    // Simulate duplicate event delivery (project-wide + per-ticket subscription)
-    for (let i = 0; i < 2; i++) {
-      queryClient.invalidateQueries({ queryKey: ticketKeys.status() })
-      queryClient.invalidateQueries({ queryKey: ticketKeys.lists() })
-      queryClient.invalidateQueries({ queryKey: ticketKeys.detail(event.ticket_id) })
-    }
-
-    // Both calls should be recorded (idempotent - no errors)
-    const detailCalls = invalidateQueriesSpy.mock.calls.filter(
-      (call: any) => call[0] && JSON.stringify(call[0].queryKey) === JSON.stringify(ticketKeys.detail('TICKET-DUP'))
-    )
-
-    expect(detailCalls.length).toBe(2)
-    // No errors should occur from duplicate invalidations
   })
 
   it('ticket.updated with data field still invalidates correctly', () => {
@@ -675,41 +651,13 @@ describe('useWebSocket - messages.updated narrowing', () => {
   })
 })
 
-describe('useWebSocket - reconnect invalidateAll coverage', () => {
-  let queryClient: QueryClient
-  let invalidateQueriesSpy: ReturnType<typeof vi.spyOn>
-
-  beforeEach(() => {
-    queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false, gcTime: 0 } },
-    })
-    invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries')
-  })
-
-  it('invalidateAll covers all query families', () => {
-    // Simulate reconnect invalidateAll (M6)
-    queryClient.invalidateQueries({ queryKey: ticketKeys.all })
-    queryClient.invalidateQueries({ queryKey: projectWorkflowKeys.all })
-    queryClient.invalidateQueries({ queryKey: ['workflow-defs'] })
-    queryClient.invalidateQueries({ queryKey: ['workflows', 'defs'] })
-    queryClient.invalidateQueries({ queryKey: ['agent-defs'] })
-    queryClient.invalidateQueries({ queryKey: ['session-messages'] })
-
-    // Verify all families invalidated
-    expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: ticketKeys.all })
-    expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: projectWorkflowKeys.all })
-    expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: ['workflow-defs'] })
-    expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: ['workflows', 'defs'] })
-    expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: ['agent-defs'] })
-    expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: ['session-messages'] })
-  })
-
-  it('reconnect invalidateAll includes chainKeys and dailyStatsKeys', () => {
-    queryClient.invalidateQueries({ queryKey: chainKeys.all })
-    queryClient.invalidateQueries({ queryKey: dailyStatsKeys.all })
-
-    expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: chainKeys.all })
-    expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: dailyStatsKeys.all })
+describe('invalidateAllQueries', () => {
+  it('invalidates every query with no filter', () => {
+    const qc = new QueryClient()
+    const spy = vi.spyOn(qc, 'invalidateQueries')
+    invalidateAllQueries(qc)
+    expect(spy).toHaveBeenCalledTimes(1)
+    expect(spy).toHaveBeenCalledWith()
   })
 })
 

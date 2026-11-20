@@ -43,7 +43,6 @@ Business logic layer separating domain logic from HTTP/socket handlers.
 | `error_service.go` | `RecordError` (UUID, clock, DB insert, WS broadcast), `ListErrors` (paginated) |
 | `notification.go` | Notification channel CRUD + secret masking + TestSend + ListDeliveries |
 | `notification_inbox.go` | Persistent shared inbox + scoped read state; dispatch mechanics in `../notify/notify.go` |
-| `snapshot.go` | WS snapshot provider |
 | `insights.go` | `Summary`/`EditRate`/`Throughput`; `ParseRange` (7d/30d), `ParseBucket` (1h/6h/1d) |
 | `workflow_chain.go` | `WorkflowChainService`: chain+step CRUD; validates dense positions, step 0 project-scope, workflow_name resolves |
 | `workflow_chain_run.go` | `WorkflowChainRunService`: CreateRun, GetRunDetail, ListRuns, SetNextStepInstructions, SetNextStepTicket |

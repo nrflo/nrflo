@@ -15,7 +15,7 @@ Top-level packages under `be/internal/`:
 - `orchestrator/` — Layer-based workflow execution, interactive/plan mode, chain runner
 - `chainrunner/` — Workflow chain run execution engine
 - `api/` — HTTP API handlers, CORS, WebSocket hub, PTY relay (`handlers_*.go`)
-- `ws/` — WebSocket protocol, hub, client management, event log
+- `ws/` — WebSocket protocol, hub, client management
 - `pty/` — PTY session management for interactive agent control
 - `config/` — Configuration management
 - `client/` — Unix socket client

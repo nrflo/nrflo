@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
-import { dispatchV2Event, clearSeqs } from './useWSReducer'
+import { dispatchV2Event } from './useWSReducer'
 import { agentSessionLogKeys } from './useAgentSessionLogs'
 import { runningAgentsKeys } from './useRunningAgents'
 import { ticketKeys, projectWorkflowKeys } from './useTickets'
@@ -14,13 +14,11 @@ describe('useWSReducer — agent.rate_limited handler', () => {
 
   beforeEach(() => {
     qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    clearSeqs()
     vi.useFakeTimers()
     vi.setSystemTime(BASE_TIME)
   })
 
   afterEach(() => {
-    clearSeqs()
     vi.useRealTimers()
   })
 
@@ -47,8 +45,6 @@ describe('useWSReducer — agent.rate_limited handler', () => {
       project_id: 'proj1',
       ticket_id: '',
       timestamp: '2026-01-01T00:00:00Z',
-      sequence: 1,
-      protocol_version: 2,
       data: {
         session_id: 'sess-abc-123',
         wait_seconds: 60,
@@ -147,18 +143,6 @@ describe('useWSReducer — agent.rate_limited handler', () => {
     })
   })
 
-  it('event type is handled (dispatchV2Event returns true)', () => {
-    const handled = dispatchV2Event(makeEvent(), qc)
-    expect(handled).toBe(true)
-  })
-
-  it('duplicate sequence is deduplicated (returns false)', () => {
-    const event = makeEvent({ sequence: 99 })
-    dispatchV2Event(event, qc)
-    const handled = dispatchV2Event(event, qc)
-    expect(handled).toBe(false)
-  })
-
   describe('runningAgents + workflow invalidation', () => {
     describe('project-scoped (ticket_id="")', () => {
       it('invalidates runningAgentsKeys.all', () => {
@@ -186,13 +170,13 @@ describe('useWSReducer — agent.rate_limited handler', () => {
     })
 
     describe('ticket-scoped (ticket_id="tick1")', () => {
-      function makeTicketEvent(seq: number): WSEventV2 {
-        return makeEvent({ sequence: seq, ticket_id: 'tick1' })
+      function makeTicketEvent(): WSEventV2 {
+        return makeEvent({ ticket_id: 'tick1' })
       }
 
       it('invalidates runningAgentsKeys.all', () => {
         const spy = vi.spyOn(qc, 'invalidateQueries')
-        dispatchV2Event(makeTicketEvent(10), qc)
+        dispatchV2Event(makeTicketEvent(), qc)
         const keys = spy.mock.calls.map((c: any) => JSON.stringify(c[0]?.queryKey))
         const runningKey = JSON.stringify(runningAgentsKeys.all)
         expect(keys.some(k => k === runningKey)).toBe(true)
@@ -200,7 +184,7 @@ describe('useWSReducer — agent.rate_limited handler', () => {
 
       it('invalidates ticketKeys.workflow("tick1")', () => {
         const spy = vi.spyOn(qc, 'invalidateQueries')
-        dispatchV2Event(makeTicketEvent(11), qc)
+        dispatchV2Event(makeTicketEvent(), qc)
         const keys = spy.mock.calls.map((c: any) => JSON.stringify(c[0]?.queryKey))
         const workflowKey = JSON.stringify(ticketKeys.workflow('tick1'))
         expect(keys.some(k => k === workflowKey)).toBe(true)
@@ -208,7 +192,7 @@ describe('useWSReducer — agent.rate_limited handler', () => {
 
       it('invalidates ticketKeys.detail("tick1")', () => {
         const spy = vi.spyOn(qc, 'invalidateQueries')
-        dispatchV2Event(makeTicketEvent(12), qc)
+        dispatchV2Event(makeTicketEvent(), qc)
         const keys = spy.mock.calls.map((c: any) => JSON.stringify(c[0]?.queryKey))
         const detailKey = JSON.stringify(ticketKeys.detail('tick1'))
         expect(keys.some(k => k === detailKey)).toBe(true)
@@ -216,7 +200,7 @@ describe('useWSReducer — agent.rate_limited handler', () => {
 
       it('does NOT invalidate projectWorkflowKeys.workflow for ticket-scoped event', () => {
         const spy = vi.spyOn(qc, 'invalidateQueries')
-        dispatchV2Event(makeTicketEvent(13), qc)
+        dispatchV2Event(makeTicketEvent(), qc)
         const keys = spy.mock.calls.map((c: any) => JSON.stringify(c[0]?.queryKey))
         expect(keys.some(k => k.includes('"project-workflows"'))).toBe(false)
       })
@@ -229,7 +213,7 @@ describe('useWSReducer — agent.rate_limited handler', () => {
         const setSpy = vi.spyOn(qc, 'setQueryData')
         const invalidateSpy = vi.spyOn(qc, 'invalidateQueries')
 
-        dispatchV2Event(makeEvent({ sequence: 20 }), qc)
+        dispatchV2Event(makeEvent(), qc)
 
         expect(setSpy).toHaveBeenCalled()
         const runningKey = JSON.stringify(runningAgentsKeys.all)

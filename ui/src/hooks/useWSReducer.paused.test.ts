@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
-import { clearSeqs, dispatchV2Event } from './useWSReducer'
+import { dispatchV2Event } from './useWSReducer'
 import { ticketKeys, projectWorkflowKeys } from './useTickets'
 import type { WSEventV2 } from './useWSProtocol'
 
@@ -10,8 +10,6 @@ function makeEvent(type: string, overrides: Partial<WSEventV2> = {}): WSEventV2 
     project_id: 'proj1',
     ticket_id: 'TICK-1',
     timestamp: '2026-01-01T00:00:00Z',
-    sequence: 1,
-    protocol_version: 2,
     ...overrides,
   }
 }
@@ -23,16 +21,12 @@ describe('useWSReducer - workflow.paused', () => {
   beforeEach(() => {
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     spy = vi.spyOn(queryClient, 'invalidateQueries')
-    clearSeqs()
     sessionStorage.clear()
   })
 
-  afterEach(() => {
-    clearSeqs()
-  })
 
   it('invalidates ticket workflow query for ticket-scoped event', () => {
-    dispatchV2Event(makeEvent('workflow.paused', { sequence: 20 }), queryClient)
+    dispatchV2Event(makeEvent('workflow.paused'), queryClient)
 
     const workflowKey = JSON.stringify(ticketKeys.workflow('TICK-1'))
     expect(
@@ -41,7 +35,7 @@ describe('useWSReducer - workflow.paused', () => {
   })
 
   it('invalidates ticket detail for ticket-scoped event', () => {
-    dispatchV2Event(makeEvent('workflow.paused', { sequence: 21 }), queryClient)
+    dispatchV2Event(makeEvent('workflow.paused'), queryClient)
 
     const detailKey = JSON.stringify(ticketKeys.detail('TICK-1'))
     expect(
@@ -50,7 +44,7 @@ describe('useWSReducer - workflow.paused', () => {
   })
 
   it('invalidates ticket agent sessions for ticket-scoped event', () => {
-    dispatchV2Event(makeEvent('workflow.paused', { sequence: 22 }), queryClient)
+    dispatchV2Event(makeEvent('workflow.paused'), queryClient)
 
     const sessionsKey = JSON.stringify(ticketKeys.agentSessions('TICK-1'))
     expect(
@@ -59,7 +53,7 @@ describe('useWSReducer - workflow.paused', () => {
   })
 
   it('invalidates ticket lists for ticket-scoped event', () => {
-    dispatchV2Event(makeEvent('workflow.paused', { sequence: 23 }), queryClient)
+    dispatchV2Event(makeEvent('workflow.paused'), queryClient)
 
     const listsKey = JSON.stringify(ticketKeys.lists())
     expect(
@@ -69,7 +63,7 @@ describe('useWSReducer - workflow.paused', () => {
 
   it('invalidates project workflow query for project-scoped event (empty ticket_id)', () => {
     dispatchV2Event(
-      makeEvent('workflow.paused', { ticket_id: '', sequence: 24 }),
+      makeEvent('workflow.paused', { ticket_id: '' }),
       queryClient
     )
 
@@ -81,7 +75,7 @@ describe('useWSReducer - workflow.paused', () => {
 
   it('does not invalidate ticket keys for project-scoped event', () => {
     dispatchV2Event(
-      makeEvent('workflow.paused', { ticket_id: '', sequence: 25 }),
+      makeEvent('workflow.paused', { ticket_id: '' }),
       queryClient
     )
 
@@ -91,17 +85,6 @@ describe('useWSReducer - workflow.paused', () => {
     ).toBe(false)
   })
 
-  it('only invalidates once per unique sequence (idempotent)', () => {
-    const event = makeEvent('workflow.paused', { sequence: 26 })
-    dispatchV2Event(event, queryClient)
-    dispatchV2Event(event, queryClient) // duplicate
-
-    const workflowKey = JSON.stringify(ticketKeys.workflow('TICK-1'))
-    const calls = spy.mock.calls.filter((call: any) =>
-      JSON.stringify(call[0].queryKey) === workflowKey
-    )
-    expect(calls).toHaveLength(1)
-  })
 })
 
 describe('useWSReducer - workflow.resumed', () => {
@@ -111,16 +94,12 @@ describe('useWSReducer - workflow.resumed', () => {
   beforeEach(() => {
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     spy = vi.spyOn(queryClient, 'invalidateQueries')
-    clearSeqs()
     sessionStorage.clear()
   })
 
-  afterEach(() => {
-    clearSeqs()
-  })
 
   it('invalidates ticket workflow query for ticket-scoped event', () => {
-    dispatchV2Event(makeEvent('workflow.resumed', { sequence: 30 }), queryClient)
+    dispatchV2Event(makeEvent('workflow.resumed'), queryClient)
 
     const workflowKey = JSON.stringify(ticketKeys.workflow('TICK-1'))
     expect(
@@ -129,7 +108,7 @@ describe('useWSReducer - workflow.resumed', () => {
   })
 
   it('invalidates ticket detail for ticket-scoped event', () => {
-    dispatchV2Event(makeEvent('workflow.resumed', { sequence: 31 }), queryClient)
+    dispatchV2Event(makeEvent('workflow.resumed'), queryClient)
 
     const detailKey = JSON.stringify(ticketKeys.detail('TICK-1'))
     expect(
@@ -138,7 +117,7 @@ describe('useWSReducer - workflow.resumed', () => {
   })
 
   it('invalidates ticket lists for ticket-scoped event', () => {
-    dispatchV2Event(makeEvent('workflow.resumed', { sequence: 32 }), queryClient)
+    dispatchV2Event(makeEvent('workflow.resumed'), queryClient)
 
     const listsKey = JSON.stringify(ticketKeys.lists())
     expect(
@@ -148,7 +127,7 @@ describe('useWSReducer - workflow.resumed', () => {
 
   it('invalidates project workflow query for project-scoped event', () => {
     dispatchV2Event(
-      makeEvent('workflow.resumed', { ticket_id: '', sequence: 33 }),
+      makeEvent('workflow.resumed', { ticket_id: '' }),
       queryClient
     )
 

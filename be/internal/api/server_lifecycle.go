@@ -11,29 +11,6 @@ import (
 	"be/internal/service"
 )
 
-func (s *Server) initEventLog() {
-	elRepo := repo.NewEventLogRepo(s.pool, s.clock)
-	s.wsHub.SetEventLog(elRepo)
-
-	// Set up snapshot provider backed by WorkflowService
-	wfSvc := service.NewWorkflowService(s.pool, s.clock)
-	s.wsHub.SetSnapshotProvider(service.NewWorkflowSnapshotProvider(wfSvc))
-
-	// Start retention cleanup: delete events older than 24h, every hour
-	go func() {
-		ticker := time.NewTicker(1 * time.Hour)
-		defer ticker.Stop()
-		for range ticker.C {
-			deleted, err := elRepo.Cleanup(24 * time.Hour)
-			if err != nil {
-				logger.Info(context.Background(), "event log cleanup error", "error", err)
-			} else if deleted > 0 {
-				logger.Info(context.Background(), "event log cleanup", "deleted", deleted)
-			}
-		}
-	}()
-}
-
 // startRetentionCleanup runs per-project workflow instance cleanup every 20 minutes.
 // For each project with workflow_cleanup_enabled=true and a per-project retention_limit
 // set, non-active instances beyond that limit are deleted. If no per-project limit is

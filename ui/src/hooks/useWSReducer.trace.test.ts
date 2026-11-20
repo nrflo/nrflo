@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
-import { dispatchV2Event, clearSeqs } from './useWSReducer'
+import { dispatchV2Event } from './useWSReducer'
 import { traceKeys } from './useTrace'
 import type { WSEventV2 } from './useWSProtocol'
 
@@ -9,23 +9,19 @@ describe('useWSReducer — trace invalidation', () => {
 
   beforeEach(() => {
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    clearSeqs()
     sessionStorage.clear()
   })
 
   afterEach(() => {
-    clearSeqs()
     sessionStorage.clear()
   })
 
-  function makeEvent(type: string, seq = 1): WSEventV2 {
+  function makeEvent(type: string): WSEventV2 {
     return {
       type,
       project_id: 'proj1',
       ticket_id: 'T-1',
       timestamp: '2026-01-01T00:00:00Z',
-      sequence: seq,
-      protocol_version: 2,
     }
   }
 

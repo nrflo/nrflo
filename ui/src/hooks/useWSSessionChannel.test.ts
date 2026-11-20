@@ -11,8 +11,6 @@ function makeEvent(type: string, overrides: Partial<WSEventV2> = {}): WSEventV2 
     project_id: 'proj1',
     ticket_id: '',
     timestamp: '2026-01-01T00:00:00Z',
-    sequence: 1,
-    protocol_version: 2,
     ...overrides,
   }
 }

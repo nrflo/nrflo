@@ -6,8 +6,8 @@ import (
 )
 
 // BroadcastSession sends an event to only the subscribers of event.SessionID.
-// Used by console-chat deltas/turn/approval events — ephemeral (never
-// event-logged, no listener fan-out), mirroring BroadcastGlobal's shape.
+// Used by console-chat deltas/turn/approval events — ephemeral (no listener
+// fan-out), mirroring BroadcastGlobal's shape.
 func (h *Hub) BroadcastSession(event *Event) {
 	select {
 	case h.sessionBroadcast <- event:
@@ -16,7 +16,7 @@ func (h *Hub) BroadcastSession(event *Event) {
 }
 
 // broadcastSessionEvent stamps the timestamp and sends to event.SessionID's
-// subscribers only. Does NOT persist to the event log and does NOT fan out to
+// subscribers only. Does NOT fan out to
 // registered listeners: console-chat deltas are live-only, exactly as the
 // engines already treat them.
 func (h *Hub) broadcastSessionEvent(event *Event) {
@@ -31,7 +31,7 @@ func (h *Hub) broadcastSessionEvent(event *Event) {
 	defer h.mu.RUnlock()
 
 	for client := range h.sessionSubs[event.SessionID] {
-		h.sendToClient(client, data)
+		client.trySend(data) // ephemeral deltas: drop when full
 	}
 }
 

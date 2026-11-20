@@ -1,7 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { WSEventV2 } from './useWSProtocol'
-import { subscriptionKey } from './useWSProtocol'
 import { ticketKeys, projectWorkflowKeys, dailyStatsKeys } from './useTickets'
 import { chainKeys } from './useChains'
 import { scheduleKeys } from './useScheduledTasks'
@@ -21,108 +20,17 @@ import { invalidateAgents, childAgentHandlers } from './useWSReducerAgents'
 import type { WSEventType } from './useWebSocket'
 import type { LiveAgentSessionsResponse } from '@/types/agentSessionLogs'
 
-// Seq tracking per subscription
-const seqMap = new Map<string, number>()
-
-export function getLastSeq(subKey: string): number | undefined {
-  return seqMap.get(subKey)
-}
-
-export function setLastSeq(subKey: string, seq: number): void {
-  seqMap.set(subKey, seq)
-}
-
-export function getAllSeqs(): Map<string, number> {
-  return new Map(seqMap)
-}
-
-export function clearSeqs(): void {
-  seqMap.clear()
-}
-
-// Persist seq map to sessionStorage for tab-refresh resume
-const STORAGE_KEY = 'ws_last_seqs'
-
-export function persistSeqs(): void {
-  try {
-    const obj: Record<string, number> = {}
-    seqMap.forEach((v, k) => { obj[k] = v })
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(obj))
-  } catch { /* quota exceeded or unavailable */ }
-}
-
-// Trailing-debounced persist for the per-event hot path; direct persistSeqs
-// stays for unmount/snapshot boundaries where the write must land now.
-let persistTimer: ReturnType<typeof setTimeout> | null = null
-
-export function schedulePersistSeqs(): void {
-  if (persistTimer) return
-  persistTimer = setTimeout(() => {
-    persistTimer = null
-    persistSeqs()
-  }, 1000)
-}
-
-export function restoreSeqs(): void {
-  try {
-    const raw = sessionStorage.getItem(STORAGE_KEY)
-    if (!raw) return
-    const obj = JSON.parse(raw) as Record<string, number>
-    for (const [k, v] of Object.entries(obj)) {
-      seqMap.set(k, v)
-    }
-  } catch { /* parse error or unavailable */ }
-}
-
-export function resetSeqs(): void {
-  seqMap.clear()
-  sessionStorage.removeItem(STORAGE_KEY)
-}
-
-// Gap detection result
-export type GapResult =
-  | { type: 'ok' }
-  | { type: 'duplicate' }
-  | { type: 'gap'; expected: number; got: number }
-
-export function checkSeq(subKey: string, seq: number): GapResult {
-  const last = seqMap.get(subKey)
-  if (last === undefined) {
-    // First event for this subscription — accept it
-    return { type: 'ok' }
-  }
-  if (seq <= last) {
-    return { type: 'duplicate' }
-  }
-  // Global seq may have gaps per subscription scope, so we accept any seq > last
-  return { type: 'ok' }
-}
-
 // Dispatch a v2 event to the appropriate cache patch handler.
-// Returns true if the event was handled (not duplicate).
 export function dispatchV2Event(
   event: WSEventV2,
   qc: QueryClient,
-): boolean {
-  const { project_id, ticket_id } = event
-  const subKey = subscriptionKey(project_id, ticket_id)
-  const seq = event.sequence
-
-  // Seq tracking and idempotency
-  if (seq !== undefined) {
-    const result = checkSeq(subKey, seq)
-    if (result.type === 'duplicate') return false
-    setLastSeq(subKey, seq)
-  }
-
-  const isProjectScope = !ticket_id && !!project_id
+): void {
+  const isProjectScope = !event.ticket_id && !!event.project_id
   const handler = eventHandlers[event.type as WSEventType]
 
   if (handler) {
     handler(event, qc, isProjectScope)
   }
-
-  return true
 }
 
 // Helper: invalidate project or ticket workflow queries

@@ -2,16 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useConnectionsStore } from '../stores/connectionsStore'
 import type { WSEventV2, WSSubscribeMessage } from './useWSProtocol'
-import { subscriptionKey } from './useWSProtocol'
 import { useWSSessionChannel, deniedSessionID } from './useWSSessionChannel'
 import { getWebSocketUrl, invalidateAllQueries } from './useWSBootstrap'
-import {
-  getLastSeq,
-  setLastSeq,
-  persistSeqs,
-  restoreSeqs,
-  resetSeqs,
-} from './useWSReducer'
 import { computeReconnectDelay, useConnectionRecovery } from './useWSReconnect'
 import type { WSEvent } from './useWebSocketTypes'
 export type { WSEvent, WSEventType } from './useWebSocketTypes'
@@ -32,11 +24,7 @@ interface UseWebSocketReturn {
 }
 
 const BASE_RECONNECT_DELAY = 3000 // 3 seconds
-const HEARTBEAT_TIMEOUT = 60_000 // 60 seconds
 const isDev = import.meta.env.DEV
-
-// Restore persisted seq state on module load
-restoreSeqs()
 
 export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketReturn {
   const { enabled = true, onEvent, onSessionSubscriptionDenied } = options
@@ -49,7 +37,6 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
   const reconnectTimeoutRef = useRef<number | null>(null)
   const subscriptionsRef = useRef<Set<string>>(new Set())
   const mountedRef = useRef(true)
-  const heartbeatTimerRef = useRef<number | null>(null)
   const prevActiveIdRef = useRef(activeId)
 
   // Stable refs for callbacks — prevents connect() recreation on handler changes
@@ -62,51 +49,12 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
 
   const { sessionSubscriptionsRef, subscribeSession, unsubscribeSession, resendSessionSubscriptions } = useWSSessionChannel(wsRef)
 
-  // Reset heartbeat timer — if no message in HEARTBEAT_TIMEOUT, trigger reconnect
-  const resetHeartbeat = useCallback(() => {
-    if (heartbeatTimerRef.current) {
-      clearTimeout(heartbeatTimerRef.current)
-    }
-    heartbeatTimerRef.current = window.setTimeout(() => {
-      if (isDev) console.debug('[ws] heartbeat timeout, reconnecting')
-      wsRef.current?.close()
-    }, HEARTBEAT_TIMEOUT)
-  }, [])
-
-  const requestResync = useCallback((projectId: string, ticketId: string) => {
-    if (wsRef.current?.readyState !== WebSocket.OPEN) return
-    if (isDev) console.debug('[ws] requesting resync for', projectId, ticketId)
-    setLastSeq(subscriptionKey(projectId, ticketId), 0)
-    const message: WSSubscribeMessage = {
-      action: 'subscribe',
-      project_id: projectId,
-      ticket_id: ticketId,
-      since_seq: 0, // seq=0 forces server to send snapshot
-    }
-    wsRef.current.send(JSON.stringify(message))
-  }, [])
-
   const handleEvent = useCallback((event: WSEventV2) => {
-    handleIncomingEvent(event, queryClientRef.current, onEventRef.current, requestResync)
-  }, [requestResync]) // stable — requestResync uses refs
+    handleIncomingEvent(event, queryClientRef.current, onEventRef.current)
+  }, [])
 
   const invalidateAll = useCallback(() => {
     invalidateAllQueries(queryClientRef.current)
-  }, [])
-
-  // Build subscribe message with cursor for v2 resume
-  const buildSubscribeMessage = useCallback((projectId: string, ticketId: string): WSSubscribeMessage => {
-    const subKey = subscriptionKey(projectId, ticketId)
-    const lastSeq = getLastSeq(subKey)
-    const msg: WSSubscribeMessage = {
-      action: 'subscribe',
-      project_id: projectId,
-      ticket_id: ticketId,
-    }
-    if (lastSeq !== undefined) {
-      msg.since_seq = lastSeq
-    }
-    return msg
   }, [])
 
   const connect = useCallback(() => {
@@ -133,30 +81,20 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
       if (isDev) console.debug('[ws] connected')
       setIsConnected(true)
       reconnectAttemptsRef.current = 0
-      resetHeartbeat()
 
       const projectId = useConnectionsStore.getState().active().activeProject ?? 'default'
       subscriptionsRef.current.forEach((ticketId) => {
-        const message = buildSubscribeMessage(projectId, ticketId)
+        const message: WSSubscribeMessage = { action: 'subscribe', project_id: projectId, ticket_id: ticketId }
         if (isDev) console.debug('[ws] subscribe:', message)
         ws.send(JSON.stringify(message))
       })
 
       resendSessionSubscriptions(ws)
-      queryClientRef.current.invalidateQueries({ queryKey: ['notification-inbox'] })
-
-      const hasAnyCursor = Array.from(subscriptionsRef.current).some((ticketId) => {
-        const subKey = subscriptionKey(projectId, ticketId)
-        return getLastSeq(subKey) !== undefined
-      })
-      if (!hasAnyCursor) {
-        invalidateAll()
-      }
+      invalidateAll()
     }
 
     ws.onmessage = (e) => {
       if (!mountedRef.current) return
-      resetHeartbeat()
 
       try {
         // Messages can be newline-separated (batched by server WritePump)
@@ -188,9 +126,6 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
       setIsConnected(false)
       wsRef.current = null
 
-      if (heartbeatTimerRef.current) clearTimeout(heartbeatTimerRef.current)
-      heartbeatTimerRef.current = null
-
       // Attempt reconnection
       if (enabled) {
         if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current)
@@ -207,16 +142,12 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
     }
 
     wsRef.current = ws
-  }, [enabled, handleEvent, invalidateAll, resetHeartbeat, buildSubscribeMessage, resendSessionSubscriptions])
+  }, [enabled, handleEvent, invalidateAll, resendSessionSubscriptions])
 
   const disconnect = useCallback(() => {
     if (reconnectTimeoutRef.current) {
       clearTimeout(reconnectTimeoutRef.current)
       reconnectTimeoutRef.current = null
-    }
-    if (heartbeatTimerRef.current) {
-      clearTimeout(heartbeatTimerRef.current)
-      heartbeatTimerRef.current = null
     }
 
     if (wsRef.current) {
@@ -233,11 +164,11 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
 
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       const projectId = useConnectionsStore.getState().active().activeProject ?? 'default'
-      const message = buildSubscribeMessage(projectId, ticketId)
+      const message: WSSubscribeMessage = { action: 'subscribe', project_id: projectId, ticket_id: ticketId }
       if (isDev) console.debug('[ws] subscribe:', message)
       wsRef.current.send(JSON.stringify(message))
     }
-  }, [buildSubscribeMessage])
+  }, [])
 
   // Unsubscribe from a ticket
   const unsubscribe = useCallback((ticketId = '') => {
@@ -263,7 +194,6 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
 
     return () => {
       mountedRef.current = false
-      persistSeqs()
       disconnect()
     }
   }, [enabled, connect, disconnect])
@@ -273,7 +203,6 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
     if (prevActiveIdRef.current === activeId) return
     prevActiveIdRef.current = activeId
     disconnect()
-    resetSeqs()
     subscriptionsRef.current.clear()
     sessionSubscriptionsRef.current.clear()
     reconnectAttemptsRef.current = 0

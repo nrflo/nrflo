@@ -171,9 +171,6 @@ func NewServer(cfg *config.Config, dataPath string, logsDir string, pool *db.Poo
 func (s *Server) Start(host string, port int) error {
 	s.startupOrphanSweep(context.Background())
 
-	// Initialize event log for durable WS event persistence
-	s.initEventLog()
-
 	// Start retention cleanup for workflow instances and agent sessions
 	s.startRetentionCleanup()
 
@@ -253,8 +250,6 @@ func (s *Server) Stop(ctx context.Context) error {
 	return nil
 }
 
-// initEventLog sets up the event log repo on the hub, configures the snapshot provider,
-// and starts the retention cleanup goroutine.
 // ticketRepo returns a ticket repo backed by the connection pool
 func (s *Server) ticketRepo() *repo.TicketRepo {
 	return repo.NewTicketRepo(s.pool, s.clock)

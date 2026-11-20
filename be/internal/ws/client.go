@@ -43,9 +43,9 @@ type Client struct {
 	mu          sync.Mutex
 
 	// closed guards the send channel against the close/send race: the hub
-	// closes send on unregister/shutdown while detached goroutines (replay,
-	// snapshot) may still be sending. Both paths take mu, so a send never
-	// races the close. See trySend / closeSend.
+	// closes send on unregister/shutdown while ReadPump may still be sending
+	// an ack. Both paths take mu, so a send never races the close. See
+	// trySend / closeSend.
 	closed bool
 }
 
@@ -84,7 +84,6 @@ type ClientMessage struct {
 	Action    string `json:"action"` // subscribe, unsubscribe, subscribe_session, unsubscribe_session
 	ProjectID string `json:"project_id"`
 	TicketID  string `json:"ticket_id"`  // optional, empty = all tickets in project
-	SinceSeq  *int64 `json:"since_seq"`  // v2: optional cursor for replay on subscribe
 	SessionID string `json:"session_id"` // used by subscribe_session/unsubscribe_session
 }
 
@@ -131,10 +130,6 @@ func (c *Client) ReadPump() {
 		case "subscribe":
 			if msg.ProjectID != "" {
 				c.hub.Subscribe(c, msg.ProjectID, msg.TicketID)
-				// v2: if client sends since_seq, run replay or snapshot
-				if msg.SinceSeq != nil {
-					go handleReplay(c, msg.ProjectID, msg.TicketID, *msg.SinceSeq, c.hub)
-				}
 				c.sendAck("subscribed", msg.ProjectID, msg.TicketID)
 			}
 		case "unsubscribe":

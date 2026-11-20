@@ -7,9 +7,8 @@ import { sessionFlowKeys } from './useSessionFlow'
 
 const isDev = import.meta.env.DEV
 
-// Session-channel events are ephemeral (no seq, never event-logged, no
-// replay/snapshot — be/internal/ws/hub_session.go): a session-scoped event
-// must never reach the seq tracker or snapshot buffer. Live chat state is
+// Session-channel events are ephemeral (never event-logged, no replay —
+// be/internal/ws/hub_session.go) and routed before the reducer. Live chat state is
 // handled by useConsoleChatStream, not the query cache; the Sessions tab
 // (list + per-session flow/stats) is the one query-cache consumer here,
 // invalidated on session.cost_updated and console_chat.sibling_opened.
@@ -36,9 +35,8 @@ export interface WSSessionChannel {
 
 // Session-channel (console-chat) subscription bookkeeping, split out of
 // useWebSocket.ts to stay under the file size ratchet. The channel is
-// authorized server-side per subscribe and ephemeral — no seq/replay/
-// snapshot — so it needs none of the cursor machinery the ticket/project
-// subscriptions use. See hooks/CLAUDE.md "Session channel".
+// authorized server-side per subscribe and ephemeral. See hooks/CLAUDE.md
+// "Session channel".
 export function useWSSessionChannel(wsRef: MutableRefObject<WebSocket | null>): WSSessionChannel {
   const sessionSubscriptionsRef = useRef<Set<string>>(new Set())
 

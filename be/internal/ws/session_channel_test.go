@@ -2,12 +2,10 @@ package ws
 
 import (
 	"encoding/json"
-	"path/filepath"
 	"testing"
 	"time"
 
 	"be/internal/clock"
-	"be/internal/repo"
 )
 
 func TestClientMessage_SubscribeSession_Decodes(t *testing.T) {
@@ -103,43 +101,6 @@ func TestBroadcastSession_ProjectScopedSubscriberDoesNotReceiveIt(t *testing.T) 
 		t.Fatalf("project-scoped subscriber received a session-scoped event: %s", string(msg))
 	case <-time.After(150 * time.Millisecond):
 		// expected: session events are a separate channel from project:ticket subscriptions
-	}
-}
-
-func TestBroadcastSession_DoesNotAppendToEventLog(t *testing.T) {
-	dbDir := t.TempDir()
-	dbPath := filepath.Join(dbDir, "test.db")
-	pool, err := openWSTestPool(t, dbPath)
-	if err != nil {
-		t.Fatalf("openWSTestPool: %v", err)
-	}
-	defer pool.Close()
-
-	hub := NewHub(clock.Real())
-	eventLog := repo.NewEventLogRepo(pool, clock.Real())
-	hub.SetEventLog(eventLog)
-	go hub.Run()
-	defer hub.Stop()
-
-	client := newTestClient(hub, "log-check")
-	client.sessionSubs = make(map[string]bool)
-	hub.Register(client)
-	hub.SubscribeSession(client, "sess-log")
-
-	hub.BroadcastSession(&Event{Type: EventConsoleChatDelta, SessionID: "sess-log", ProjectID: "proj-log"})
-
-	select {
-	case <-client.send:
-	case <-time.After(time.Second):
-		t.Fatal("timeout waiting for session broadcast delivery")
-	}
-
-	entries, err := eventLog.QuerySince("proj-log", "", 0, 100)
-	if err != nil {
-		t.Fatalf("QuerySince: %v", err)
-	}
-	if len(entries) != 0 {
-		t.Errorf("event log entries after BroadcastSession = %d, want 0 (session events are ephemeral)", len(entries))
 	}
 }
 

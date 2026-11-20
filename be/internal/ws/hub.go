@@ -10,7 +10,6 @@ import (
 
 	"be/internal/clock"
 	"be/internal/logger"
-	"be/internal/repo"
 )
 
 // Hub manages WebSocket clients and broadcasts
@@ -26,7 +25,7 @@ type Hub struct {
 	subscriptions map[string]map[string]map[*Client]bool
 
 	// Session-keyed subscriptions: sessionID -> clients. Used by console-chat
-	// deltas/turn/approval events, which are ephemeral (never event-logged) and
+	// deltas/turn/approval events, which are ephemeral and
 	// unrelated to the project:ticket subscription scope above.
 	sessionSubs map[string]map[*Client]bool
 
@@ -51,12 +50,6 @@ type Hub struct {
 	// Shutdown channel
 	shutdown chan struct{}
 
-	// EventLog for durable event persistence (nil = logging disabled)
-	eventLog *repo.EventLogRepo
-
-	// SnapshotProvider builds snapshot data for v2 subscribe-with-cursor
-	snapshotProvider SnapshotProvider
-
 	// listeners receive a copy of each broadcast event (non-blocking fan-out)
 	listeners []Listener
 }
@@ -66,17 +59,6 @@ type Hub struct {
 // broadcast loop itself — so a slow implementation cannot stall the WS pipeline.
 type Listener interface {
 	OnEvent(*Event)
-}
-
-// SnapshotProvider builds snapshot data for a given subscription scope.
-type SnapshotProvider interface {
-	BuildSnapshot(projectID, ticketID string) ([]SnapshotChunk, error)
-}
-
-// SnapshotChunk represents a typed section of snapshot data.
-type SnapshotChunk struct {
-	Entity string                 `json:"entity"`
-	Data   map[string]interface{} `json:"data"`
 }
 
 // NewHub creates a new Hub instance
@@ -93,21 +75,6 @@ func NewHub(clk clock.Clock) *Hub {
 		unregister:       make(chan *Client),
 		shutdown:         make(chan struct{}),
 	}
-}
-
-// SetEventLog sets the event log repo for durable event persistence.
-func (h *Hub) SetEventLog(el *repo.EventLogRepo) {
-	h.eventLog = el
-}
-
-// SetSnapshotProvider sets the provider used for v2 snapshot streaming.
-func (h *Hub) SetSnapshotProvider(sp SnapshotProvider) {
-	h.snapshotProvider = sp
-}
-
-// GetEventLog returns the event log repo (may be nil).
-func (h *Hub) GetEventLog() *repo.EventLogRepo {
-	return h.eventLog
 }
 
 // RegisterListener adds a Listener that receives a copy of every broadcast event.
@@ -175,20 +142,21 @@ func (h *Hub) Broadcast(event *Event) {
 	select {
 	case h.broadcast <- event:
 	default:
+		logger.Warn(context.Background(), "ws broadcast dropped: channel full", "type", event.Type)
 	}
 }
 
 // BroadcastGlobal sends an event to ALL connected clients regardless of subscription.
-// These are ephemeral signal events — not persisted to event log.
+// These are ephemeral signal events.
 func (h *Hub) BroadcastGlobal(event *Event) {
 	select {
 	case h.globalBroadcast <- event:
 	default:
+		logger.Warn(context.Background(), "ws global broadcast dropped: channel full", "type", event.Type)
 	}
 }
 
 // broadcastGlobalEvent stamps timestamp and sends to all connected clients.
-// Does NOT persist to event log (ephemeral notifications).
 func (h *Hub) broadcastGlobalEvent(event *Event) {
 	event.Timestamp = h.clock.Now().UTC().Format(time.RFC3339Nano)
 
@@ -282,28 +250,10 @@ func (h *Hub) removeClientSubscriptions(client *Client) {
 	h.removeClientSessionSubscriptions(client)
 }
 
-// broadcastEvent stamps the event timestamp, logs to the durable log (if configured), assigns seq, then sends to clients.
+// broadcastEvent stamps the event timestamp, then sends to subscribed clients.
 func (h *Hub) broadcastEvent(event *Event) {
 	// Stamp timestamp at broadcast time
 	event.Timestamp = h.clock.Now().UTC().Format(time.RFC3339Nano)
-
-	// Persist to event log before dispatching
-	if h.eventLog != nil {
-		payload, _ := json.Marshal(event.Data)
-		seq, err := h.eventLog.Append(
-			strings.ToLower(event.ProjectID),
-			strings.ToLower(event.TicketID),
-			event.Type,
-			event.Workflow,
-			payload,
-		)
-		if err != nil {
-			logger.Error(context.Background(), "event log append failed", "error", err)
-		} else {
-			event.Sequence = seq
-			event.ProtocolVersion = ProtocolVersion
-		}
-	}
 
 	// Fan out to registered listeners in a separate goroutine so a slow
 	// listener cannot stall the WS broadcast pipeline.
@@ -356,12 +306,12 @@ func (h *Hub) broadcastEvent(event *Event) {
 
 }
 
-// sendToClient sends data to a client (non-blocking, close-safe).
+// sendToClient sends data to a project/ticket subscriber. A full buffer means
+// the client cannot keep up: close it so it reconnects and re-fetches state.
 func (h *Hub) sendToClient(client *Client, data []byte) {
-	checkBackpressure(client)
-	// trySend drops the message if the client's buffer is full (write pump will
-	// disconnect it) or the client has already been closed.
-	client.trySend(data)
+	if !client.trySend(data) {
+		client.closeSend()
+	}
 }
 
 // ClientCount returns the number of connected clients

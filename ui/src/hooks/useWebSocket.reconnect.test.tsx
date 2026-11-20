@@ -20,7 +20,6 @@ import type { ReactNode } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { useWebSocket } from './useWebSocket'
 import { useConnectionsStore } from '../stores/connectionsStore'
-import { clearSeqs } from './useWSReducer'
 import { createTestQueryClient } from '../test/utils'
 
 class MockWS {
@@ -68,7 +67,6 @@ describe('useWebSocket — infinite reconnect (no attempt cap)', () => {
 
   beforeEach(() => {
     wsInstances.length = 0
-    clearSeqs()
     sessionStorage.clear()
     origWS = global.WebSocket
     global.WebSocket = MockWS as unknown as typeof WebSocket
@@ -81,7 +79,6 @@ describe('useWebSocket — infinite reconnect (no attempt cap)', () => {
     vi.useRealTimers()
     vi.restoreAllMocks()
     global.WebSocket = origWS
-    clearSeqs()
     sessionStorage.clear()
     useConnectionsStore.setState({ list: [LOCAL], activeId: 'local' })
   })
@@ -166,7 +163,6 @@ describe('useWebSocket — online/visibilitychange recovery', () => {
 
   beforeEach(() => {
     wsInstances.length = 0
-    clearSeqs()
     sessionStorage.clear()
     origWS = global.WebSocket
     global.WebSocket = MockWS as unknown as typeof WebSocket
@@ -179,7 +175,6 @@ describe('useWebSocket — online/visibilitychange recovery', () => {
     vi.useRealTimers()
     vi.restoreAllMocks()
     global.WebSocket = origWS
-    clearSeqs()
     sessionStorage.clear()
     useConnectionsStore.setState({ list: [LOCAL], activeId: 'local' })
   })

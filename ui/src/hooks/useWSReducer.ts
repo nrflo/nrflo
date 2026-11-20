@@ -86,11 +86,9 @@ const notificationChannelHandler: WSEventHandler = (_event, qc) => {
   inv(qc, ['notification-channels'])
 }
 
-const notificationDeliveryHandler: WSEventHandler = (event, qc) => {
+const notificationDeliveryHandler: WSEventHandler = (_event, qc) => {
   inv(qc, ['notification-channels'])
-  if (event.data?.channel_id) {
-    inv(qc, ['notification-deliveries', event.data.channel_id as string])
-  }
+  inv(qc, ['notification-deliveries'])
 }
 
 const artifactHandler: WSEventHandler = (event, qc) => {

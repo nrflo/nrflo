@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { createQueryClient } from '@/hooks/queryClient'
 import { WebSocketProvider } from '@/providers/WebSocketProvider'
 import { Layout } from '@/components/layout/Layout'
 import { AuthGate } from '@/components/auth/AuthGate'
@@ -36,14 +37,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { useConnectionsStore } from '@/stores/connectionsStore'
 import { useExperimentalEnabled } from '@/hooks/useGlobalSettings'
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 30 * 1000, // 30 seconds
-      refetchOnWindowFocus: true,
-    },
-  },
-})
+const queryClient = createQueryClient()
 
 function AppRoutes() {
   const experimentalEnabled = useExperimentalEnabled()

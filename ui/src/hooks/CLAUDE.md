@@ -13,6 +13,8 @@ TanStack Query hooks export a `*Keys` factory + one hook per query/mutation. WS-
 
 Telemetry events (`agent.context_updated`, `findings.updated`; `useWSReducerTelemetry.ts`) patch caches or invalidate only instance-findings keys, never workflow keys; ticket workflow/agents keys are not nested under `detail`.
 
+Client defaults live in `queryClient.ts`: `staleTime: Infinity` and no focus/reconnect refetch, since the WS reducer and the `onopen` `invalidateAllQueries` own freshness. Prefixes with no WS coverage are listed there with `NON_WS_STALE_TIME` so they still refetch on mount.
+
 `useModels` owns the unified global model query/mutations; `useModelOptions(mode)` filters enabled rows by non-empty `cli_model`/`api_model`, and model effort selectors read the corresponding row effort list instead of applying client-side name gates.
 
 Hooks live under `ui/src/hooks/`. Run `ls ui/src/hooks/` for the full list.

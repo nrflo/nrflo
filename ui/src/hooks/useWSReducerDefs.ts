@@ -12,7 +12,7 @@ export type WSEventHandler = (
 
 const invalidateDefs = (_event: WSEventV2, qc: QueryClient) => {
   qc.invalidateQueries({ queryKey: ['workflow-defs'] })
-  qc.invalidateQueries({ queryKey: ['workflows', 'defs'] })
+  qc.invalidateQueries({ queryKey: ['workflows'] })
 }
 
 const invalidateWorkflowDefs = (event: WSEventV2, qc: QueryClient) => {

@@ -1,17 +1,16 @@
 package api
 
 import (
-	"database/sql"
 	"encoding/json"
 	"math"
 	"net/http"
 	"strconv"
 	"strings"
 
-	"be/internal/id"
 	"be/internal/model"
 	"be/internal/repo"
 	"be/internal/service"
+	"be/internal/types"
 	"be/internal/ws"
 )
 
@@ -98,8 +97,6 @@ type CreateTicketRequest struct {
 
 // handleCreateTicket creates a new ticket
 func (s *Server) handleCreateTicket(w http.ResponseWriter, r *http.Request) {
-	ticketRepo := s.ticketRepo()
-
 	projectID := getProjectID(r)
 	if projectID == "" {
 		writeError(w, http.StatusBadRequest, "project is required (use X-Project header or ?project= query param)")
@@ -121,49 +118,23 @@ func (s *Server) handleCreateTicket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Use provided ID or auto-generate one
-	ticketID := req.ID
-	if ticketID == "" {
-		gen := id.New(strings.ToUpper(projectID))
-		var err error
-		ticketID, err = gen.Generate()
-		if err != nil {
-			writeError(w, http.StatusInternalServerError, "failed to generate ticket ID")
-			return
-		}
-	}
-
-	// Set defaults
-	if req.Priority == 0 {
-		req.Priority = 2
-	}
-	if req.IssueType == "" {
-		req.IssueType = "task"
-	}
-
-	ticket := &model.Ticket{
-		ID:        ticketID,
-		ProjectID: projectID,
-		Title:     req.Title,
-		Status:    model.StatusOpen,
-		Priority:  req.Priority,
-		IssueType: model.IssueType(req.IssueType),
-		CreatedBy: req.CreatedBy,
-	}
-
-	if req.Description != "" {
-		ticket.Description = sql.NullString{String: req.Description, Valid: true}
-	}
-	if req.ParentTicketID != "" {
-		ticket.ParentTicketID = sql.NullString{String: strings.ToLower(req.ParentTicketID), Valid: true}
-	}
-	if err := ticketRepo.Create(ticket); err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
+	ticketSvc := s.ticketService()
+	ticket, err := ticketSvc.Create(projectID, &types.TicketCreateRequest{
+		ID:             req.ID,
+		Title:          req.Title,
+		Description:    req.Description,
+		Type:           req.IssueType,
+		Priority:       req.Priority,
+		ParentTicketID: req.ParentTicketID,
+		CreatedBy:      req.CreatedBy,
+	})
+	if err != nil {
+		writeTicketError(w, err)
 		return
 	}
+	ticketID := ticket.ID
 
-	// Fetch the created ticket to return full data
-	created, err := ticketRepo.Get(projectID, ticketID)
+	created, err := ticketSvc.Get(projectID, ticketID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return

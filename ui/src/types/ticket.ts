@@ -66,6 +66,7 @@ export interface UpdateTicketRequest {
   status?: Status
   priority?: number
   issue_type?: IssueType
+  // '' clears the parent; omitted leaves it unchanged
   parent_ticket_id?: string
 }
 

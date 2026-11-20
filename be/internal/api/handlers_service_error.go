@@ -30,3 +30,13 @@ func writeServiceError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusInternalServerError, err.Error())
 	}
 }
+
+// writeTicketError is writeServiceError with ErrValidation checked first, so
+// validation messages never get misrouted by substring matching.
+func writeTicketError(w http.ResponseWriter, err error) {
+	if errors.Is(err, service.ErrValidation) {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeServiceError(w, err)
+}

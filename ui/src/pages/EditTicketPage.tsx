@@ -25,6 +25,8 @@ export function EditTicketPage() {
   }, [ticketData, decodedId])
 
   const handleSubmit = async (data: TicketFormData) => {
+    const nextParent = data.parent_ticket_id ?? ''
+    const parentChanged = nextParent !== (ticket?.parent_ticket_id ?? '')
     try {
       await updateMutation.mutateAsync({
         id: decodedId,
@@ -33,7 +35,7 @@ export function EditTicketPage() {
           description: data.description,
           priority: data.priority,
           issue_type: data.issue_type,
-          parent_ticket_id: data.parent_ticket_id || undefined,
+          ...(parentChanged && { parent_ticket_id: nextParent }),
         },
       })
       navigate(`/tickets/${encodeURIComponent(decodedId)}`)

@@ -51,32 +51,29 @@ func (s *TicketService) Create(projectID string, req *types.TicketCreateRequest)
 		}
 	}
 
-	// Get current user
-	currentUser, err := user.Current()
-	if err != nil {
-		return nil, fmt.Errorf("failed to get current user: %w", err)
+	username := req.CreatedBy
+	if username == "" {
+		currentUser, err := user.Current()
+		if err != nil {
+			return nil, fmt.Errorf("failed to get current user: %w", err)
+		}
+		username = currentUser.Username
 	}
-	username := currentUser.Username
 
-	// Default issue type
-	issueType := model.IssueType(req.Type)
+	issueType := req.Type
 	if issueType == "" {
-		issueType = model.IssueTypeTask
+		issueType = string(model.IssueTypeTask)
 	}
-	switch issueType {
-	case model.IssueTypeBug, model.IssueTypeFeature, model.IssueTypeTask, model.IssueTypeEpic:
-		// valid
-	default:
-		return nil, fmt.Errorf("invalid issue type: %s (must be bug, feature, task, or epic)", req.Type)
-	}
-
-	// Default priority
 	priority := req.Priority
 	if priority == 0 {
 		priority = 2
 	}
-
-	now := s.clock.Now().UTC().Format(time.RFC3339Nano)
+	if err := validateTicketFields(nil, &issueType, &priority); err != nil {
+		return nil, err
+	}
+	if err := s.validateParent(projectID, ticketID, req.ParentTicketID, false); err != nil {
+		return nil, err
+	}
 
 	ticket := &model.Ticket{
 		ID:        ticketID,
@@ -84,39 +81,20 @@ func (s *TicketService) Create(projectID string, req *types.TicketCreateRequest)
 		Title:     req.Title,
 		Status:    model.StatusOpen,
 		Priority:  priority,
-		IssueType: issueType,
+		IssueType: model.IssueType(issueType),
 		CreatedBy: username,
 	}
 
 	if req.Description != "" {
 		ticket.Description = sql.NullString{String: req.Description, Valid: true}
 	}
-	if req.ParentTicketID != "" {
-		ticket.ParentTicketID = sql.NullString{String: strings.ToLower(req.ParentTicketID), Valid: true}
+	if parent := strings.ToLower(strings.TrimSpace(req.ParentTicketID)); parent != "" {
+		ticket.ParentTicketID = sql.NullString{String: parent, Valid: true}
 	}
 
-	_, err = s.pool.Exec(`
-		INSERT INTO tickets (id, project_id, title, description, status, priority, issue_type, parent_ticket_id, created_at, updated_at, created_by)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		strings.ToLower(ticket.ID),
-		strings.ToLower(ticket.ProjectID),
-		ticket.Title,
-		ticket.Description,
-		ticket.Status,
-		ticket.Priority,
-		ticket.IssueType,
-		ticket.ParentTicketID,
-		now,
-		now,
-		ticket.CreatedBy,
-	)
-	if err != nil {
+	if err := repo.NewTicketRepo(s.pool, s.clock).Create(ticket); err != nil {
 		return nil, fmt.Errorf("failed to create ticket: %w", err)
 	}
-
-	ticket.CreatedAt, _ = time.Parse(time.RFC3339Nano, now)
-	ticket.UpdatedAt = ticket.CreatedAt
-
 	return ticket, nil
 }
 
@@ -127,57 +105,29 @@ func (s *TicketService) Get(projectID, ticketID string) (*model.Ticket, error) {
 
 // Update updates a ticket
 func (s *TicketService) Update(projectID, ticketID string, req *types.TicketUpdateRequest) error {
-	// First check if ticket exists
-	_, err := s.Get(projectID, ticketID)
+	current, err := s.Get(projectID, ticketID)
 	if err != nil {
 		return err
 	}
-
-	updates := []string{}
-	args := []interface{}{}
-
-	if req.Title != nil {
-		updates = append(updates, "title = ?")
-		args = append(args, *req.Title)
+	if err := validateTicketFields(req.Status, req.Type, req.Priority); err != nil {
+		return err
 	}
-	if req.Description != nil {
-		updates = append(updates, "description = ?")
-		args = append(args, *req.Description)
-	}
-	if req.Status != nil {
-		updates = append(updates, "status = ?")
-		args = append(args, *req.Status)
-	}
-	if req.Priority != nil {
-		updates = append(updates, "priority = ?")
-		args = append(args, *req.Priority)
-	}
-	if req.Type != nil {
-		updates = append(updates, "issue_type = ?")
-		args = append(args, *req.Type)
-	}
-
-	if len(updates) == 0 {
-		return nil
-	}
-
-	now := s.clock.Now().UTC().Format(time.RFC3339Nano)
-	updates = append(updates, "updated_at = ?")
-	args = append(args, now)
-	args = append(args, projectID)
-	args = append(args, ticketID)
-
-	query := "UPDATE tickets SET "
-	for i, u := range updates {
-		if i > 0 {
-			query += ", "
+	if req.ParentTicketID != nil {
+		parent := strings.TrimSpace(*req.ParentTicketID)
+		if parent != "" && !strings.EqualFold(parent, current.ParentTicketID.String) {
+			if err := s.validateParent(projectID, ticketID, parent, true); err != nil {
+				return err
+			}
 		}
-		query += u
 	}
-	query += " WHERE LOWER(project_id) = LOWER(?) AND LOWER(id) = LOWER(?)"
-
-	_, err = s.pool.Exec(query, args...)
-	return err
+	return repo.NewTicketRepo(s.pool, s.clock).Update(projectID, ticketID, &repo.UpdateFields{
+		Title:          req.Title,
+		Description:    req.Description,
+		Status:         req.Status,
+		Priority:       req.Priority,
+		IssueType:      req.Type,
+		ParentTicketID: req.ParentTicketID,
+	})
 }
 
 // ValidateRunnable checks that a ticket can have a workflow run on it.

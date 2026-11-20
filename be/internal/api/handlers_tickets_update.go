@@ -5,8 +5,8 @@ import (
 	"net/http"
 
 	"be/internal/logger"
-	"be/internal/repo"
 	"be/internal/service"
+	"be/internal/types"
 	"be/internal/ws"
 )
 
@@ -38,17 +38,15 @@ func (s *Server) handleUpdateTicket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fields := &repo.UpdateFields{
+	if err := s.ticketService().Update(projectID, id, &types.TicketUpdateRequest{
 		Title:          req.Title,
 		Description:    req.Description,
 		Status:         req.Status,
 		Priority:       req.Priority,
-		IssueType:      req.IssueType,
+		Type:           req.IssueType,
 		ParentTicketID: req.ParentTicketID,
-	}
-
-	if err := ticketRepo.Update(projectID, id, fields); err != nil {
-		writeError(w, http.StatusNotFound, err.Error())
+	}); err != nil {
+		writeTicketError(w, err)
 		return
 	}
 

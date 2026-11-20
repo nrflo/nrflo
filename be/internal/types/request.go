@@ -10,15 +10,18 @@ type TicketCreateRequest struct {
 	Type           string `json:"type,omitempty"`
 	Priority       int    `json:"priority,omitempty"`
 	ParentTicketID string `json:"parent_ticket_id,omitempty"`
+	CreatedBy      string `json:"created_by,omitempty"`
 }
 
-// TicketUpdateRequest is the request for updating a ticket
+// TicketUpdateRequest is the request for updating a ticket.
+// ParentTicketID is tri-state: nil = no change, "" = clear, otherwise set.
 type TicketUpdateRequest struct {
-	Title       *string `json:"title,omitempty"`
-	Description *string `json:"description,omitempty"`
-	Status      *string `json:"status,omitempty"`
-	Priority    *int    `json:"priority,omitempty"`
-	Type        *string `json:"type,omitempty"`
+	Title          *string `json:"title,omitempty"`
+	Description    *string `json:"description,omitempty"`
+	Status         *string `json:"status,omitempty"`
+	Priority       *int    `json:"priority,omitempty"`
+	Type           *string `json:"type,omitempty"`
+	ParentTicketID *string `json:"parent_ticket_id,omitempty"`
 }
 
 // TicketListRequest is the request for listing tickets

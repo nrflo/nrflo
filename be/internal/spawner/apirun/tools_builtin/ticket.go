@@ -90,7 +90,8 @@ func (ticketUpdateHandler) Spec() provider.ToolSpec {
 "description":{"type":"string","description":"new full description (markdown ok)"},
 "status":{"type":"string","enum":["open","in_progress","closed"]},
 "type":{"type":"string","enum":["bug","feature","task","epic"]},
-"priority":{"type":"integer","minimum":1,"maximum":4,"description":"1=critical .. 4=low"}
+"priority":{"type":"integer","minimum":1,"maximum":4,"description":"1=critical .. 4=low"},
+"parent_id":{"type":"string","description":"new parent ticket id in this project; empty string clears the parent"}
 },
 "required":["ticket_id"],
 "additionalProperties":false
@@ -106,6 +107,7 @@ func (ticketUpdateHandler) Invoke(ctx context.Context, env apirun.ToolEnv, input
 		Status      *string `json:"status"`
 		Type        *string `json:"type"`
 		Priority    *int    `json:"priority"`
+		ParentID    *string `json:"parent_id"`
 	}
 	if err := json.Unmarshal(input, &args); err != nil {
 		return invalidArgs(err)
@@ -113,35 +115,19 @@ func (ticketUpdateHandler) Invoke(ctx context.Context, env apirun.ToolEnv, input
 	if strings.TrimSpace(args.TicketID) == "" {
 		return "ticket_id is required", true, nil
 	}
-	if args.Title == nil && args.Description == nil && args.Status == nil && args.Type == nil && args.Priority == nil {
+	if args.Title == nil && args.Description == nil && args.Status == nil && args.Type == nil && args.Priority == nil && args.ParentID == nil {
 		return "at least one field to update is required", true, nil
-	}
-	if args.Status != nil {
-		switch *args.Status {
-		case "open", "in_progress", "closed":
-		default:
-			return "invalid status: must be open, in_progress, or closed", true, nil
-		}
-	}
-	if args.Type != nil {
-		switch *args.Type {
-		case "bug", "feature", "task", "epic":
-		default:
-			return "invalid type: must be bug, feature, task, or epic", true, nil
-		}
-	}
-	if args.Priority != nil && (*args.Priority < 1 || *args.Priority > 4) {
-		return "invalid priority: must be 1..4", true, nil
 	}
 	if env.Ticket == nil {
 		return missingService("ticket")
 	}
 	if err := env.Ticket.Update(env.ProjectID, args.TicketID, &types.TicketUpdateRequest{
-		Title:       args.Title,
-		Description: args.Description,
-		Status:      args.Status,
-		Type:        args.Type,
-		Priority:    args.Priority,
+		Title:          args.Title,
+		Description:    args.Description,
+		Status:         args.Status,
+		Type:           args.Type,
+		Priority:       args.Priority,
+		ParentTicketID: args.ParentID,
 	}); err != nil {
 		return err.Error(), true, nil
 	}

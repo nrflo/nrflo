@@ -7,7 +7,7 @@ Business logic layer separating domain logic from HTTP/socket handlers.
 | File | Domain |
 |------|--------|
 | `project.go` | Project CRUD operations |
-| `ticket.go` | Ticket CRUD, close/reopen, search, `ValidateRunnable` (rejects blocked tickets) |
+| `ticket.go` (+ `ticket_validate.go`) | Ticket CRUD, close/reopen, `ValidateRunnable`; parent validation (same project, not self, no cycle) shared by REST+MCP |
 | `workflow.go` | Workflow operations (ticket + project scope): init, start/complete phase, state queries |
 | `workflow_defs.go` (+ `_read`/`_validate`/`_agents`) | Workflow definitions CRUD (phases derived from agent_definitions at read time); validates `next_workflow_on_success` (no self-ref, same project, project-scoped), `callable_as_subworkflow` (project scope + no purge — sub-runs are ticketless) and `finalize_success`/`finalize_failure`/`pause_event` slots (`command`/`script_id` mutually exclusive; `script_id` must resolve to a `kind='agent'` python_scripts row) |
 | `workflow_config.go` | `BuildSpawnerConfig`: phases from agent_definitions (layer ASC, id ASC) |

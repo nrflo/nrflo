@@ -12,8 +12,7 @@ import (
 
 // ticketListHandler implements ticket_list: a filterable, compact picker over
 // the console session's project. It reuses the same repo.ListWithBlockedInfo
-// call GET /api/v1/tickets makes (blocked + pagination + sort), unlike the
-// thinner TicketService.List (status/type only, no limit).
+// call GET /api/v1/tickets makes (blocked + pagination + sort).
 //
 // Neither ticket tool takes a caller-supplied project id: both scope to
 // env.ProjectID, the session's project fixed at session creation, and the repo

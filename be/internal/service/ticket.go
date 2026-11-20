@@ -11,44 +11,9 @@ import (
 	"be/internal/db"
 	"be/internal/id"
 	"be/internal/model"
+	"be/internal/repo"
 	"be/internal/types"
 )
-
-const ticketCols = `id, project_id, title, description, status, priority, issue_type, created_at, updated_at, closed_at, created_by, close_reason`
-const ticketColsT = `t.id, t.project_id, t.title, t.description, t.status, t.priority, t.issue_type, t.created_at, t.updated_at, t.closed_at, t.created_by, t.close_reason`
-
-func scanTicketRow(scanner interface{ Scan(...interface{}) error }) (*model.Ticket, error) {
-	ticket := &model.Ticket{}
-	var createdAt, updatedAt string
-	var closedAt sql.NullString
-
-	err := scanner.Scan(
-		&ticket.ID,
-		&ticket.ProjectID,
-		&ticket.Title,
-		&ticket.Description,
-		&ticket.Status,
-		&ticket.Priority,
-		&ticket.IssueType,
-		&createdAt,
-		&updatedAt,
-		&closedAt,
-		&ticket.CreatedBy,
-		&ticket.CloseReason,
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	ticket.CreatedAt, _ = time.Parse(time.RFC3339Nano, createdAt)
-	ticket.UpdatedAt, _ = time.Parse(time.RFC3339Nano, updatedAt)
-	if closedAt.Valid {
-		t, _ := time.Parse(time.RFC3339Nano, closedAt.String)
-		ticket.ClosedAt = sql.NullTime{Time: t, Valid: true}
-	}
-
-	return ticket, nil
-}
 
 // TicketService handles ticket business logic
 type TicketService struct {
@@ -157,50 +122,7 @@ func (s *TicketService) Create(projectID string, req *types.TicketCreateRequest)
 
 // Get retrieves a ticket by ID
 func (s *TicketService) Get(projectID, ticketID string) (*model.Ticket, error) {
-	row := s.pool.QueryRow(`
-		SELECT `+ticketCols+`
-		FROM tickets WHERE LOWER(project_id) = LOWER(?) AND LOWER(id) = LOWER(?)`, projectID, ticketID)
-	ticket, err := scanTicketRow(row)
-	if err == sql.ErrNoRows {
-		return nil, fmt.Errorf("ticket not found: %s", ticketID)
-	}
-	return ticket, err
-}
-
-// List lists tickets with optional filters
-func (s *TicketService) List(projectID string, req *types.TicketListRequest) ([]*model.Ticket, error) {
-	query := "SELECT " + ticketCols + " FROM tickets WHERE LOWER(project_id) = LOWER(?)"
-	args := []interface{}{projectID}
-
-	if req != nil {
-		if req.Status != "" {
-			query += " AND status = ?"
-			args = append(args, req.Status)
-		}
-		if req.Type != "" {
-			query += " AND issue_type = ?"
-			args = append(args, req.Type)
-		}
-	}
-
-	query += " ORDER BY created_at DESC"
-
-	rows, err := s.pool.Query(query, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var tickets []*model.Ticket
-	for rows.Next() {
-		ticket, err := scanTicketRow(rows)
-		if err != nil {
-			return nil, err
-		}
-		tickets = append(tickets, ticket)
-	}
-
-	return tickets, nil
+	return repo.NewTicketRepo(s.pool, s.clock).Get(projectID, ticketID)
 }
 
 // Update updates a ticket
@@ -287,27 +209,21 @@ func (s *TicketService) SetInProgress(projectID, ticketID string) error {
 // TryCloseParentEpic checks if the closed ticket's parent epic has no remaining
 // open children and closes it if so. Returns the epic ticket if it was closed, nil otherwise.
 func (s *TicketService) TryCloseParentEpic(projectID, ticketID string) (*model.Ticket, error) {
-	// Get parent_ticket_id for the closed ticket (not in scanTicketRow, use raw query)
-	var parentID sql.NullString
-	err := s.pool.QueryRow(
-		`SELECT parent_ticket_id FROM tickets WHERE LOWER(project_id) = LOWER(?) AND LOWER(id) = LOWER(?)`,
-		projectID, ticketID,
-	).Scan(&parentID)
-	if err != nil || !parentID.Valid {
-		return nil, err
-	}
-
-	// Check parent is an epic and not already closed
-	var issueType string
-	var status string
-	err = s.pool.QueryRow(
-		`SELECT issue_type, status FROM tickets WHERE LOWER(project_id) = LOWER(?) AND LOWER(id) = LOWER(?)`,
-		projectID, parentID.String,
-	).Scan(&issueType, &status)
+	child, err := s.Get(projectID, ticketID)
 	if err != nil {
 		return nil, err
 	}
-	if model.IssueType(issueType) != model.IssueTypeEpic || model.Status(status) == model.StatusClosed {
+	if !child.ParentTicketID.Valid {
+		return nil, nil
+	}
+	parentID := child.ParentTicketID
+
+	// Check parent is an epic and not already closed
+	parent, err := s.Get(projectID, parentID.String)
+	if err != nil {
+		return nil, err
+	}
+	if parent.IssueType != model.IssueTypeEpic || parent.Status == model.StatusClosed {
 		return nil, nil
 	}
 

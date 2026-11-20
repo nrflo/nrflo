@@ -73,15 +73,10 @@ be/internal/repo WorkflowRepo.Update
 be/internal/service CustomProviderService.ListEnabled
 be/internal/service GlobalSettingsService.GetProjectConfig
 be/internal/service GlobalSettingsService.SetProjectConfig
-be/internal/service PendingTicket.MarshalJSON
-be/internal/service PendingTicket.UnmarshalJSON
 be/internal/service PythonScriptService.ListTools
 be/internal/service ServiceTokenService.ListByProject
 be/internal/service SystemAgentDefinitionService.List
 be/internal/service TicketService.Delete
-be/internal/service TicketService.GetReady
-be/internal/service TicketService.GetStatus
-be/internal/service TicketService.List
 be/internal/service TicketService.Update
 be/internal/service ValidateProjectScope
 be/internal/service/stepengine applyRotateUpgrade

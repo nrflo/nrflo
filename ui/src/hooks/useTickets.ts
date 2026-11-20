@@ -59,9 +59,11 @@ export const ticketKeys = {
     [...ticketKeys.lists(), params] as const,
   details: () => [...ticketKeys.all, 'detail'] as const,
   detail: (id: string) => [...ticketKeys.details(), id] as const,
-  workflow: (id: string) => [...ticketKeys.detail(id), 'workflow'] as const,
-  agentSessions: (id: string, phase?: string) =>
-    [...ticketKeys.detail(id), 'agents', phase] as const,
+  workflow: (id: string) => [...ticketKeys.all, 'workflow', id] as const,
+  agentSessions: (id: string) => [...ticketKeys.all, 'agents', id] as const,
+  instanceFindingsAll: (id: string) => [...ticketKeys.workflow(id), 'instance-findings'] as const,
+  instanceFindings: (id: string, instanceId: string | null) =>
+    [...ticketKeys.instanceFindingsAll(id), instanceId] as const,
   search: (query: string) => [...ticketKeys.all, 'search', query] as const,
   status: () => [...ticketKeys.all, 'status'] as const,
 }
@@ -242,7 +244,7 @@ export function useAgentSessions(
   const project = useProjectStore((s) => s.currentProject)
   const projectsLoaded = useProjectStore((s) => s.projectsLoaded)
   return useQuery({
-    queryKey: [...ticketKeys.agentSessions(ticketId, phase), project],
+    queryKey: [...ticketKeys.agentSessions(ticketId), phase, project],
     queryFn: () => getAgentSessions(ticketId, phase),
     enabled: projectsLoaded && !!ticketId && (options?.enabled ?? true),
     ...options,
@@ -363,6 +365,10 @@ export const projectWorkflowKeys = {
   workflow: (projectId: string) => [...projectWorkflowKeys.all, projectId] as const,
   agentSessions: (projectId: string) => [...projectWorkflowKeys.all, 'agents', projectId] as const,
   findings: (projectId: string) => [...projectWorkflowKeys.all, 'findings', projectId] as const,
+  instanceFindingsAll: (projectId: string) =>
+    [...projectWorkflowKeys.workflow(projectId), 'instance-findings'] as const,
+  instanceFindings: (projectId: string, instanceId: string | null) =>
+    [...projectWorkflowKeys.instanceFindingsAll(projectId), instanceId] as const,
 }
 
 export function useProjectFindings(projectId: string) {

@@ -5,7 +5,7 @@ import {
   getProjectAgentSessions,
   getWorkflowInstanceFindings,
 } from '@/api/projectWorkflows'
-import { projectWorkflowKeys } from '@/hooks/useTickets'
+import { projectWorkflowKeys, ticketKeys } from '@/hooks/useTickets'
 import { useProjectStore } from '@/stores/projectStore'
 import type { AgentSession, WorkflowFindings, WorkflowState } from '@/types/workflow'
 import type { ProjectWorkflowResponse } from '@/types/projectWorkflow'
@@ -65,7 +65,7 @@ export function useProjectInstanceDetail(projectId: string, instanceId: string |
     enabled,
   })
   const findingsQuery = useQuery({
-    queryKey: [...projectWorkflowKeys.workflow(projectId), 'instance-findings', instanceId],
+    queryKey: projectWorkflowKeys.instanceFindings(projectId, instanceId),
     queryFn: () => getWorkflowInstanceFindings(instanceId as string),
     enabled,
   })
@@ -74,4 +74,18 @@ export function useProjectInstanceDetail(projectId: string, instanceId: string |
     findings: findingsQuery.data?.findings,
     workflowFindings: findingsQuery.data?.workflow_findings,
   }
+}
+
+export function useTicketInstanceFindings(
+  ticketId: string | undefined,
+  state: WorkflowState | null | undefined,
+  instanceId: string | null
+): WorkflowState | null {
+  const projectsLoaded = useProjectStore((s) => s.projectsLoaded)
+  const query = useQuery({
+    queryKey: ticketKeys.instanceFindings(ticketId ?? '', instanceId),
+    queryFn: () => getWorkflowInstanceFindings(instanceId as string),
+    enabled: projectsLoaded && !!ticketId && !!instanceId,
+  })
+  return withFindings(state, query.data?.findings, query.data?.workflow_findings)
 }

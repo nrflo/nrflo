@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
 import { dispatchV2Event } from './useWSReducer'
 import { sessionKeys } from './useSessions'
@@ -32,6 +32,7 @@ describe('useWSReducer — sessionKeys.all invalidation', () => {
     'orchestration.retried',
     'orchestration.callback',
     'agent.completed',
+    'agent.started',
   ])('%s invalidates sessionKeys.all exactly once', (type) => {
     const spy = vi.spyOn(queryClient, 'invalidateQueries')
     dispatchV2Event(makeEvent(type), queryClient)
@@ -39,7 +40,14 @@ describe('useWSReducer — sessionKeys.all invalidation', () => {
     expect(calls).toHaveLength(1)
   })
 
-  it.each(['messages.updated', 'workflow.updated'])(
+  it.each([
+    'messages.updated',
+    'workflow.updated',
+    'plan.drafted',
+    'agent.rate_limited',
+    'agent.context_updated',
+    'findings.updated',
+  ])(
     '%s does not invalidate sessionKeys.all',
     (type) => {
       const spy = vi.spyOn(queryClient, 'invalidateQueries')

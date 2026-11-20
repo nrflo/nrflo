@@ -16,7 +16,6 @@ export const invalidateAgents: WSEventHandler = (event, qc, isProjectScope) => {
     inv(qc, projectWorkflowKeys.workflow(event.project_id))
     inv(qc, projectWorkflowKeys.agentSessions(event.project_id))
   } else {
-    inv(qc, ticketKeys.detail(event.ticket_id))
     inv(qc, ticketKeys.workflow(event.ticket_id))
     inv(qc, ticketKeys.agentSessions(event.ticket_id))
   }

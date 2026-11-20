@@ -23,11 +23,11 @@ describe('useWSReducer — layer.skipped handler', () => {
   }
 
   describe('ticket-scoped', () => {
-    it('invalidates ticketKeys.detail for the ticket', () => {
+    it('invalidates ticketKeys.workflow for the ticket', () => {
       const spy = vi.spyOn(qc, 'invalidateQueries')
       dispatchV2Event(makeEvent(), qc)
       const keys = spy.mock.calls.map((c: any) => JSON.stringify(c[0].queryKey))
-      expect(keys.some(k => k.includes('tick1') && k.includes('detail'))).toBe(true)
+      expect(keys.some(k => k.includes('tick1') && k.includes('workflow'))).toBe(true)
     })
 
     it('invalidates ticketKeys.workflow for the ticket', () => {

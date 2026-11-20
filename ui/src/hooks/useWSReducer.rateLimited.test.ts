@@ -190,11 +190,11 @@ describe('useWSReducer — agent.rate_limited handler', () => {
         expect(keys.some(k => k === workflowKey)).toBe(true)
       })
 
-      it('invalidates ticketKeys.detail("tick1")', () => {
+      it('invalidates ticketKeys.workflow("tick1")', () => {
         const spy = vi.spyOn(qc, 'invalidateQueries')
         dispatchV2Event(makeTicketEvent(), qc)
         const keys = spy.mock.calls.map((c: any) => JSON.stringify(c[0]?.queryKey))
-        const detailKey = JSON.stringify(ticketKeys.detail('tick1'))
+        const detailKey = JSON.stringify(ticketKeys.workflow('tick1'))
         expect(keys.some(k => k === detailKey)).toBe(true)
       })
 

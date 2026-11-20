@@ -46,10 +46,9 @@ describe.each(PLAN_EVENT_TYPES)('useWSReducer - %s', (eventType) => {
     expect(keyWasInvalidated(planKeys.detail('inst-1'))).toBe(true)
   })
 
-  it('invalidates ticket workflow + detail queries for ticket-scoped event', () => {
+  it('invalidates ticket workflow query for ticket-scoped event', () => {
     dispatchV2Event(makeEvent(eventType), queryClient)
     expect(keyWasInvalidated(ticketKeys.workflow('TICK-1'))).toBe(true)
-    expect(keyWasInvalidated(ticketKeys.detail('TICK-1'))).toBe(true)
   })
 
   it('invalidates project workflow query for project-scoped event (empty ticket_id)', () => {
@@ -65,7 +64,6 @@ describe.each(PLAN_EVENT_TYPES)('useWSReducer - %s', (eventType) => {
       makeEvent(eventType, { ticket_id: '' }),
       queryClient
     )
-    expect(keyWasInvalidated(ticketKeys.detail('TICK-1'))).toBe(false)
   })
 
   it('skips the plan detail invalidation when data.instance_id is missing', () => {

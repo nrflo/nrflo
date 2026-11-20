@@ -34,10 +34,10 @@ describe('useWSReducer - workflow.paused', () => {
     ).toBe(true)
   })
 
-  it('invalidates ticket detail for ticket-scoped event', () => {
+  it('invalidates ticket workflow for ticket-scoped event', () => {
     dispatchV2Event(makeEvent('workflow.paused'), queryClient)
 
-    const detailKey = JSON.stringify(ticketKeys.detail('TICK-1'))
+    const detailKey = JSON.stringify(ticketKeys.workflow('TICK-1'))
     expect(
       spy.mock.calls.some((call: any) => JSON.stringify(call[0].queryKey) === detailKey)
     ).toBe(true)
@@ -79,7 +79,7 @@ describe('useWSReducer - workflow.paused', () => {
       queryClient
     )
 
-    const detailKey = JSON.stringify(ticketKeys.detail('TICK-1'))
+    const detailKey = JSON.stringify(ticketKeys.workflow('TICK-1'))
     expect(
       spy.mock.calls.some((call: any) => JSON.stringify(call[0].queryKey) === detailKey)
     ).toBe(false)
@@ -107,10 +107,10 @@ describe('useWSReducer - workflow.resumed', () => {
     ).toBe(true)
   })
 
-  it('invalidates ticket detail for ticket-scoped event', () => {
+  it('invalidates ticket workflow for ticket-scoped event', () => {
     dispatchV2Event(makeEvent('workflow.resumed'), queryClient)
 
-    const detailKey = JSON.stringify(ticketKeys.detail('TICK-1'))
+    const detailKey = JSON.stringify(ticketKeys.workflow('TICK-1'))
     expect(
       spy.mock.calls.some((call: any) => JSON.stringify(call[0].queryKey) === detailKey)
     ).toBe(true)

@@ -123,8 +123,8 @@ describe('useWebSocket — live sync', () => {
     })
     act(() => { wsInstances[0].onmessage?.({ data: `${ev('A')}\n${ev('B')}` }) })
     const keys = spy.mock.calls.map((c) => JSON.stringify((c[0] as { queryKey: unknown }).queryKey))
-    expect(keys).toContain(JSON.stringify(ticketKeys.detail('A')))
-    expect(keys).toContain(JSON.stringify(ticketKeys.detail('B')))
+    expect(keys).toContain(JSON.stringify(ticketKeys.workflow('A')))
+    expect(keys).toContain(JSON.stringify(ticketKeys.workflow('B')))
     unmount()
   })
 

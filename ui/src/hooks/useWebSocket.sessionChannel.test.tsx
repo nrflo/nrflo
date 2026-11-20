@@ -21,6 +21,7 @@ import type { ReactNode } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { useWebSocket } from './useWebSocket'
 import { useConnectionsStore } from '../stores/connectionsStore'
+import { projectWorkflowKeys } from './useTickets'
 import { createTestQueryClient } from '../test/utils'
 
 class MockWS {
@@ -163,6 +164,27 @@ describe('useWebSocket — session channel', () => {
     })
 
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['session-messages', 'sid-1'] })
+    unmount()
+  })
+
+  it('a session-stamped findings.updated reaches the reducer', () => {
+    const { Wrapper, qc } = makeWrapper()
+    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries')
+    const { unmount } = renderHook(() => useWebSocket({ enabled: true }), { wrapper: Wrapper })
+
+    openSocket(0)
+    invalidateSpy.mockClear()
+    act(() => {
+      deliver(0, {
+        type: 'findings.updated',
+        project_id: 'proj-1',
+        session_id: 'sid-1',
+        timestamp: '2026-01-01T00:00:00Z',
+        data: { agent_type: 'x', action: 'add' },
+      })
+    })
+
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: projectWorkflowKeys.instanceFindingsAll('proj-1') })
     unmount()
   })
 

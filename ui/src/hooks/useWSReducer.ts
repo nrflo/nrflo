@@ -17,6 +17,7 @@ import { sessionKeys } from './useSessions'
 import { throttledInvalidate as inv } from './useWSInvalidate'
 import { defRegistryHandlers, type WSEventHandler } from './useWSReducerDefs'
 import { invalidateAgents, childAgentHandlers } from './useWSReducerAgents'
+import { telemetryHandlers } from './useWSReducerTelemetry'
 import type { WSEventType } from './useWebSocket'
 import type { LiveAgentSessionsResponse } from '@/types/agentSessionLogs'
 
@@ -33,8 +34,8 @@ export function dispatchV2Event(
   }
 }
 
-// Helper: invalidate project or ticket workflow queries
-function invalidateWorkflow(
+// Helper: invalidate only the scope's workflow state query
+function invalidateWorkflowState(
   event: WSEventV2,
   qc: QueryClient,
   isProjectScope: boolean,
@@ -42,10 +43,8 @@ function invalidateWorkflow(
   if (isProjectScope) {
     inv(qc, projectWorkflowKeys.workflow(event.project_id))
   } else {
-    inv(qc, ticketKeys.detail(event.ticket_id))
     inv(qc, ticketKeys.workflow(event.ticket_id))
   }
-  inv(qc, sessionKeys.all) // orchestration.* can spawn/change session-flow nodes
 }
 
 // Helper: workflow lifecycle set — workflow state plus ticket lists
@@ -53,7 +52,6 @@ const invalidateWorkflowLifecycle: WSEventHandler = (event, qc, isProjectScope) 
   if (isProjectScope) {
     inv(qc, projectWorkflowKeys.workflow(event.project_id))
   } else {
-    inv(qc, ticketKeys.detail(event.ticket_id))
     inv(qc, ticketKeys.workflow(event.ticket_id))
     inv(qc, ticketKeys.agentSessions(event.ticket_id))
     inv(qc, ticketKeys.lists())
@@ -63,11 +61,16 @@ const invalidateWorkflowLifecycle: WSEventHandler = (event, qc, isProjectScope) 
 const planHandler: WSEventHandler = (event, qc, isProjectScope) => {
   const instanceId = event.data?.instance_id as string | undefined
   if (instanceId) inv(qc, planKeys.detail(instanceId))
-  invalidateWorkflow(event, qc, isProjectScope)
+  invalidateWorkflowState(event, qc, isProjectScope)
+}
+
+const orchestrationHandler: WSEventHandler = (event, qc, isProjectScope) => {
+  invalidateAgents(event, qc, isProjectScope)
+  inv(qc, sessionKeys.all) // orchestration.* can spawn/change session-flow nodes
 }
 
 const orchestrationLifecycleHandler: WSEventHandler = (event, qc, isProjectScope) => {
-  invalidateWorkflow(event, qc, isProjectScope)
+  orchestrationHandler(event, qc, isProjectScope)
   if (!isProjectScope) {
     inv(qc, ticketKeys.status())
     inv(qc, ticketKeys.lists())
@@ -100,6 +103,7 @@ const artifactHandler: WSEventHandler = (event, qc) => {
 const eventHandlers: Partial<Record<WSEventType, WSEventHandler>> = {
   'agent.started': (event, qc, isProjectScope) => {
     invalidateAgents(event, qc, isProjectScope)
+    inv(qc, sessionKeys.all)
     // Only active (mounted) trace queries refetch, so the broad key is cheap.
     inv(qc, traceKeys.all)
   },
@@ -156,16 +160,10 @@ const eventHandlers: Partial<Record<WSEventType, WSEventHandler>> = {
     }
 
     inv(qc, runningAgentsKeys.all)
-    invalidateWorkflow(event, qc, isProjectScope)
+    invalidateWorkflowState(event, qc, isProjectScope)
   },
 
-  'agent.context_updated': (event, qc, isProjectScope) => {
-    invalidateWorkflow(event, qc, isProjectScope)
-  },
-
-  'findings.updated': (event, qc, isProjectScope) => {
-    invalidateWorkflow(event, qc, isProjectScope)
-  },
+  ...telemetryHandlers,
 
   'project_findings.updated': (event, qc) => {
     inv(qc, projectWorkflowKeys.findings(event.project_id))
@@ -214,8 +212,8 @@ const eventHandlers: Partial<Record<WSEventType, WSEventHandler>> = {
   'orchestration.started': orchestrationLifecycleHandler,
   'orchestration.completed': orchestrationLifecycleHandler,
   'orchestration.failed': orchestrationLifecycleHandler,
-  'orchestration.retried': invalidateWorkflow,
-  'orchestration.callback': invalidateWorkflow,
+  'orchestration.retried': orchestrationHandler,
+  'orchestration.callback': orchestrationHandler,
 
   'layer.skipped': (event, qc, isProjectScope) => {
     invalidateAgents(event, qc, isProjectScope)

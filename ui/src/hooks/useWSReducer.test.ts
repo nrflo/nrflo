@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
 import { dispatchV2Event } from './useWSReducer'
+import { ticketKeys, projectWorkflowKeys } from './useTickets'
 import type { WSEventV2 } from './useWSProtocol'
 
 describe('useWSReducer', () => {
@@ -133,10 +134,9 @@ describe('useWSReducer', () => {
       expect(calls.some((call: any) =>
         JSON.stringify(call[0].queryKey).includes('agents')
       )).toBe(true)
-      // Also invalidates ticket detail
       expect(calls.some((call: any) =>
         JSON.stringify(call[0].queryKey).includes('detail')
-      )).toBe(true)
+      )).toBe(false)
     })
 
     it('routes agent.take_control event (project scope) — invalidates project workflow and agent sessions', () => {
@@ -188,7 +188,7 @@ describe('useWSReducer', () => {
       )).toBe(false)
     })
 
-    it('routes agent.context_updated to ticketKeys.workflow and detail (ticket scope)', () => {
+    it('agent.context_updated on an uncached ticket session invalidates only agentSessions', () => {
       const localQueryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
       const spy = vi.spyOn(localQueryClient, 'invalidateQueries')
 
@@ -202,16 +202,11 @@ describe('useWSReducer', () => {
 
       dispatchV2Event(event, localQueryClient)
 
-      const calls = spy.mock.calls
-      expect(calls.some((call: any) =>
-        JSON.stringify(call[0].queryKey).includes('workflow')
-      )).toBe(true)
-      expect(calls.some((call: any) =>
-        JSON.stringify(call[0].queryKey).includes('detail')
-      )).toBe(true)
+      const keys = spy.mock.calls.map((call: any) => JSON.stringify(call[0].queryKey))
+      expect(keys).toEqual([JSON.stringify(ticketKeys.agentSessions('tick1'))])
     })
 
-    it('routes agent.context_updated to projectWorkflowKeys.workflow (project scope)', () => {
+    it('agent.context_updated on an uncached project session invalidates only project agentSessions', () => {
       const localQueryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
       const spy = vi.spyOn(localQueryClient, 'invalidateQueries')
 
@@ -225,13 +220,11 @@ describe('useWSReducer', () => {
 
       dispatchV2Event(event, localQueryClient)
 
-      const calls = spy.mock.calls
-      expect(calls.some((call: any) =>
-        JSON.stringify(call[0].queryKey).includes('workflow')
-      )).toBe(true)
+      const keys = spy.mock.calls.map((call: any) => JSON.stringify(call[0].queryKey))
+      expect(keys).toEqual([JSON.stringify(projectWorkflowKeys.agentSessions('proj1'))])
     })
 
-    it('agent.context_updated does not invalidate agentSessions (unlike agent.started)', () => {
+    it('agent.context_updated patching a cached session does not invalidate anything', () => {
       const localQueryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
       const spy = vi.spyOn(localQueryClient, 'invalidateQueries')
 
@@ -243,12 +236,10 @@ describe('useWSReducer', () => {
         data: { session_id: 'sess-abc', context_left: 10000 },
       }
 
+      localQueryClient.setQueryData(ticketKeys.agentSessions('tick1'), { sessions: [{ id: 'sess-abc', context_left: 1 }] })
       dispatchV2Event(event, localQueryClient)
 
-      const calls = spy.mock.calls
-      expect(calls.every((call: any) =>
-        !JSON.stringify(call[0].queryKey).includes('agents')
-      )).toBe(true)
+      expect(spy).not.toHaveBeenCalled()
     })
 
     it('routes findings.updated event', () => {

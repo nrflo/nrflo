@@ -37,7 +37,6 @@ describe.each(['delegate.started', 'delegate.completed', 'delegate.failed'])('us
   it('invalidates the agent-session set, trace, and system-agent-runs keys for a ticket-scoped event', () => {
     dispatchV2Event(makeEvent(type), queryClient)
     expect(hasKey(ticketKeys.workflow('TICK-1'))).toBe(true)
-    expect(hasKey(ticketKeys.detail('TICK-1'))).toBe(true)
     expect(hasKey(ticketKeys.agentSessions('TICK-1'))).toBe(true)
     expect(hasKey(traceKeys.all)).toBe(true)
     expect(hasKey(systemAgentRunKeys.all)).toBe(true)

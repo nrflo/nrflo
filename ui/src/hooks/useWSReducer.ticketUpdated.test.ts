@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
 import { dispatchV2Event } from './useWSReducer'
+import { ticketKeys } from './useTickets'
 import type { WSEventV2 } from './useWSProtocol'
 
 describe('useWSReducer - ticket.updated', () => {
@@ -70,4 +71,14 @@ describe('useWSReducer - ticket.updated', () => {
     expect(keys.some((k: string) => k.includes('daily-stats'))).toBe(true)
   })
 
+
+  it('leaves seeded workflow and agents queries un-invalidated', () => {
+    const wf = [...ticketKeys.workflow('tick-updated-1'), 'proj1']
+    const ag = [...ticketKeys.agentSessions('tick-updated-1'), undefined, 'proj1']
+    queryClient.setQueryData(wf, { has_workflow: false })
+    queryClient.setQueryData(ag, { sessions: [] })
+    dispatchV2Event(makeEvent(), queryClient)
+    expect(queryClient.getQueryState(wf)?.isInvalidated).toBe(false)
+    expect(queryClient.getQueryState(ag)?.isInvalidated).toBe(false)
+  })
 })

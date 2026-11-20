@@ -27,11 +27,11 @@ describe('useWSReducer — merge conflict handlers', () => {
     ['merge.conflict_resolved' as WSEventType],
     ['merge.conflict_failed' as WSEventType],
   ])('%s — ticket-scoped', (eventType) => {
-    it('invalidates ticketKeys.detail', () => {
+    it('invalidates ticketKeys.workflow', () => {
       const spy = vi.spyOn(qc, 'invalidateQueries')
       dispatchV2Event(makeEvent(eventType, 1), qc)
       const keys = spy.mock.calls.map((c: any) => JSON.stringify(c[0].queryKey))
-      expect(keys.some(k => k.includes('tick1') && k.includes('detail'))).toBe(true)
+      expect(keys.some(k => k.includes('tick1') && k.includes('workflow'))).toBe(true)
     })
 
     it('invalidates ticketKeys.workflow', () => {

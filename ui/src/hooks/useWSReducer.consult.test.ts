@@ -35,9 +35,9 @@ describe('useWSReducer - consult.started', () => {
     expect(hasKey(ticketKeys.workflow('TICK-1'))).toBe(true)
   })
 
-  it('invalidates ticket detail for ticket-scoped event', () => {
+  it('invalidates ticket workflow for ticket-scoped event', () => {
     dispatchV2Event(makeEvent('consult.started'), queryClient)
-    expect(hasKey(ticketKeys.detail('TICK-1'))).toBe(true)
+    expect(hasKey(ticketKeys.workflow('TICK-1'))).toBe(true)
   })
 
   it('invalidates session-messages prefix query', () => {

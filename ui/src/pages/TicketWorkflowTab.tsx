@@ -15,6 +15,7 @@ import {
   useContinueWorkflow,
   useFailWorkflow,
 } from '@/hooks/useTickets'
+import { useTicketInstanceFindings } from '@/hooks/useProjectWorkflowQueries'
 import { useInteractiveSessionsStore } from '@/stores/interactiveSessionsStore'
 import { LaunchObserverButton } from '@/components/observer/LaunchObserverButton'
 import { useProjectStore } from '@/stores/projectStore'
@@ -75,7 +76,6 @@ export function TicketWorkflowTab({
   const failedCount = Object.keys(failedInstances).length
   const runningCount = Object.keys(runningInstances).length
 
-  // Show sub-tabs whenever any instance exists (Trace must stay reachable)
   const showSubTabs = totalInstances > 0
   // Single non-running instance optimization: show it regardless of status tab
   const singleNonRunningOnly = totalInstances === 1 && runningCount === 0
@@ -93,9 +93,9 @@ export function TicketWorkflowTab({
   const resolvedInstanceId = (selectedInstanceId && tabInstances[selectedInstanceId])
     ? selectedInstanceId
     : instanceIds[0] || ''
-  const displayedState = resolvedInstanceId ? tabInstances[resolvedInstanceId] : null
+  const displayedState = useTicketInstanceFindings(
+    ticketId, tabInstances[resolvedInstanceId] ?? null, resolvedInstanceId || null)
 
-  // Build display labels
   const { selectorLabels, displayedWorkflowName } = useMemo(() => {
     const labels: Record<string, string> = {}
     for (const iid of instanceIds) {

@@ -34,10 +34,10 @@ describe('useWSReducer - workflow.finalize_succeeded', () => {
     ).toBe(true)
   })
 
-  it('invalidates ticket detail for ticket-scoped event', () => {
+  it('invalidates ticket workflow for ticket-scoped event', () => {
     dispatchV2Event(makeEvent('workflow.finalize_succeeded'), queryClient)
 
-    const detailKey = JSON.stringify(ticketKeys.detail('TICK-1'))
+    const detailKey = JSON.stringify(ticketKeys.workflow('TICK-1'))
     expect(
       spy.mock.calls.some((call: any) => JSON.stringify(call[0].queryKey) === detailKey)
     ).toBe(true)
@@ -86,10 +86,10 @@ describe('useWSReducer - workflow.finalize_failed', () => {
     ).toBe(true)
   })
 
-  it('invalidates ticket detail for ticket-scoped event', () => {
+  it('invalidates ticket workflow for ticket-scoped event', () => {
     dispatchV2Event(makeEvent('workflow.finalize_failed'), queryClient)
 
-    const detailKey = JSON.stringify(ticketKeys.detail('TICK-1'))
+    const detailKey = JSON.stringify(ticketKeys.workflow('TICK-1'))
     expect(
       spy.mock.calls.some((call: any) => JSON.stringify(call[0].queryKey) === detailKey)
     ).toBe(true)

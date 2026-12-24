@@ -21,10 +21,10 @@ func TestChainItemsTotalTokensUsesEffectiveModeContext(t *testing.T) {
 		 VALUES ('item-model', 'chain-model', 'T-1', 0, 'completed', 'wfi-chain-model')`,
 		`INSERT INTO agent_sessions
 		 (id, project_id, ticket_id, workflow_instance_id, phase, agent_type, model_id, status, effective_mode, context_left, created_at, updated_at)
-		 VALUES ('sess-cli-context', 'chain-model-proj', 'T-1', 'wfi-chain-model', 'p1', 'a1', 'opus-4-8', 'completed', 'cli_interactive', 50, datetime('now'), datetime('now'))`,
+		 VALUES ('sess-cli-context', 'chain-model-proj', 'T-1', 'wfi-chain-model', 'p1', 'a1', 'opus-4-6', 'completed', 'cli_interactive', 50, datetime('now'), datetime('now'))`,
 		`INSERT INTO agent_sessions
 		 (id, project_id, ticket_id, workflow_instance_id, phase, agent_type, model_id, status, effective_mode, context_left, created_at, updated_at)
-		 VALUES ('sess-api-context', 'chain-model-proj', 'T-1', 'wfi-chain-model', 'p2', 'a2', 'opus-4-8', 'completed', 'api', 50, datetime('now'), datetime('now'))`,
+		 VALUES ('sess-api-context', 'chain-model-proj', 'T-1', 'wfi-chain-model', 'p2', 'a2', 'opus-4-6', 'completed', 'api', 50, datetime('now'), datetime('now'))`,
 	}
 	for _, statement := range statements {
 		if _, err := pool.Exec(statement); err != nil {
@@ -39,7 +39,7 @@ func TestChainItemsTotalTokensUsesEffectiveModeContext(t *testing.T) {
 	if len(items) != 1 {
 		t.Fatalf("items = %d, want 1", len(items))
 	}
-	// opus-4-8 is 200k in CLI mode and 1M in API mode. At 50%% context
+	// opus-4-6 is 200k in CLI mode and 1M in API mode. At 50%% context
 	// remaining, the two sessions consumed 100k + 500k tokens.
 	if got := items[0].TotalTokensUsed; got != 600000 {
 		t.Fatalf("TotalTokensUsed = %d, want 600000", got)

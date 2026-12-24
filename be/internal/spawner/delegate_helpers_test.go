@@ -28,7 +28,7 @@ func delegateModelConfigs() map[string]ModelConfig {
 	return map[string]ModelConfig{
 		"haiku-5-5":  {Provider: "anthropic", APIModel: "claude-haiku-5-5", APIContext: 200000, APIEfforts: []string{"low", "medium", "high"}, DefaultEffort: "low"},
 		"sonnet-5":   {Provider: "anthropic", APIModel: "claude-sonnet-5", APIContext: 200000, APIEfforts: []string{"low", "medium", "high"}, DefaultEffort: "medium"},
-		"sonnet-5-5": {Provider: "anthropic", APIModel: "claude-sonnet-5-5", APIContext: 200000, APIEfforts: []string{"low", "medium", "high"}, DefaultEffort: "medium"},
+		"sonnet-5-6": {Provider: "anthropic", APIModel: "claude-sonnet-5-6", APIContext: 200000, APIEfforts: []string{"low", "medium", "high"}, DefaultEffort: "medium"},
 	}
 }
 

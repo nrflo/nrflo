@@ -32,12 +32,12 @@ func TestLoadModelConfigs_ContainsUnifiedSeeds(t *testing.T) {
 	if err != nil {
 		t.Fatalf("loadModelConfigs() error: %v", err)
 	}
-	for _, id := range []string{"sonnet-5", "opus-4-8-1m", "gpt-5.4", "gpt-5.6-sol"} {
+	for _, id := range []string{"sonnet-5", "opus-4-8", "gpt-5.4", "gpt-5.6-sol"} {
 		if _, ok := configs[id]; !ok {
 			t.Errorf("loadModelConfigs() missing %q", id)
 		}
 	}
-	opus := configs["opus-4-8-1m"]
+	opus := configs["opus-4-8"]
 	if opus.Provider != "anthropic" || opus.CLIContext != 1000000 || opus.APIContext != 1000000 {
 		t.Errorf("opus config = %+v", opus)
 	}

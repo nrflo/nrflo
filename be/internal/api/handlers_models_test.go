@@ -58,8 +58,8 @@ func TestHandleModelsListAndGetUnifiedRows(t *testing.T) {
 	if err := json.NewDecoder(rr.Body).Decode(&models); err != nil {
 		t.Fatal(err)
 	}
-	if len(models) != 28 {
-		t.Fatalf("model count = %d, want 28", len(models))
+	if len(models) != 30 {
+		t.Fatalf("model count = %d, want 30", len(models))
 	}
 
 	rr = httptest.NewRecorder()

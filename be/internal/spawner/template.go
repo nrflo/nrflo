@@ -26,7 +26,7 @@ var nodeFindingsPattern = regexp.MustCompile(`#\{NODE_FINDINGS:([^:}]+)(?::([^}]
 
 // Preview generates the prompt without spawning
 func (s *Spawner) Preview(agentType, ticketID, projectID, workflowName string) (string, error) {
-	model := "opus-5-5"
+	model := "opus-5-6"
 	if agentCfg, ok := s.config.Agents[agentType]; ok {
 		if agentCfg.Model != "" {
 			model = agentCfg.Model
@@ -140,7 +140,7 @@ func (s *Spawner) loadTemplate(agentType, ticketID, projectID, parentSession, ch
 
 	_, model := parseModelID(modelID)
 	if model == "" {
-		model = "sonnet-5-5"
+		model = "sonnet-5-6"
 	}
 
 	// nodeVar falls back to agentType when nodeID is unset (Preview, interactive L0 starts).

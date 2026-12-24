@@ -51,13 +51,13 @@ FROM alpine:3.20 AS runtime
 ARG TARGETARCH
 # Bundled Claude Code version. Pinned for reproducibility; bump deliberately.
 # "latest" is also accepted and resolves at build time.
-ARG CLAUDE_VERSION=2.1.306
+ARG CLAUDE_VERSION=2.1.358
 # Bundled codex CLI version (native rust musl binary, no Node). Codex publishes
 # no checksum manifest (only sigstore bundles), so the per-arch tarball sha256
 # is pinned here; bump both together.
-ARG CODEX_VERSION=0.163.0
-ARG CODEX_SHA256_AMD64=beb339e8ecd9ba057a6bb2dc81ad8ca474812edfbf0fc5056ca818797648dde4
-ARG CODEX_SHA256_ARM64=a7261e65f4a96d8f4ca65a069c6cf2dc2c33defc341e48078acefda9461fffe4
+ARG CODEX_VERSION=0.180.0
+ARG CODEX_SHA256_AMD64=5e71d014a798f154f0bf569f7b3b580b6506ddc3981fadbe8c7947c9bb8ea008
+ARG CODEX_SHA256_ARM64=4ed8e88d543f90fb5d695303f739f3ec50a515cf1d8cf04f6c24e3d5c9b7409c
 
 # Runtime deps: git + tini + python, the musl libs and ripgrep the native
 # Claude binary needs (its bundled ripgrep is glibc-built, unusable on musl),

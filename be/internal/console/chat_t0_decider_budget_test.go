@@ -13,7 +13,7 @@ import (
 // TestChatT0Decider_ContextStaysUnderBudget_AcrossManyTurns drives >=20 turns
 // through the real EventTurnCompleted->pumpChatEvents->maybeRotate path with
 // a pre-folded digest present: whenever reported usage crosses the profile's
-// 30k budget (well under opus-4-8's 200k window, so the pct-of-window
+// 30k budget (well under opus-5-6's 1M window, so the pct-of-window
 // default ceiling never governs — ProactiveRestartConsoleThreshold caps at
 // budget), the session rotates in place and resets to 0 tokens used, so
 // currentTokens() is always observed under the 30k budget between turns.

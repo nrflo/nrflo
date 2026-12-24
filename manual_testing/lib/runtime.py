@@ -55,7 +55,7 @@ def resolve_model(ctx: Ctx, overrides: dict[str, str] | None) -> str:
     `ctx.model`. Scenarios that need a stronger model on a particular
     provider declare a module-level dict like:
 
-        MODELS_BY_PROVIDER = {"claude": "sonnet-5", "codex": "gpt-6-sol"}
+        MODELS_BY_PROVIDER = {"claude": "sonnet-5", "codex": "gpt-6.2-sol"}
 
     and pass it to `resolve_model(ctx, MODELS_BY_PROVIDER)` when building
     their agent_def. Empty/None dict means "use whatever the runner picked"

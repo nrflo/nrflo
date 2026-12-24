@@ -33,7 +33,7 @@ func TestProfileByName_T0BareRemoved(t *testing.T) {
 }
 
 // TestProfileByName_T0Decider_Defaults locks in every defaulted field the
-// ticket specifies: claude/opus-5-5/medium, 30k budget, refinery on,
+// ticket specifies: claude/opus-5-6/medium, 30k budget, refinery on,
 // tier-t0-decider template, native policy none, and the restricted catalogue.
 func TestProfileByName_T0Decider_Defaults(t *testing.T) {
 	t.Parallel()
@@ -44,8 +44,8 @@ func TestProfileByName_T0Decider_Defaults(t *testing.T) {
 	if p.DefaultEngine != "claude" {
 		t.Errorf("DefaultEngine = %q, want claude", p.DefaultEngine)
 	}
-	if p.DefaultModelID != "opus-5-5" {
-		t.Errorf("DefaultModelID = %q, want opus-5-5", p.DefaultModelID)
+	if p.DefaultModelID != "opus-5-6" {
+		t.Errorf("DefaultModelID = %q, want opus-5-6", p.DefaultModelID)
 	}
 	if p.DefaultEffort != "medium" {
 		t.Errorf("DefaultEffort = %q, want medium", p.DefaultEffort)
@@ -88,22 +88,8 @@ func TestProfileByName_T0Decider_Defaults(t *testing.T) {
 	}
 }
 
-// TestProfileByName_T0Decider_NotA1MModel guards against accidentally
-// wiring a `[1m]`-suffixed row (a distinct, separately-priced context
-// variant) as the T0 decider default.
-func TestProfileByName_T0Decider_NotA1MModel(t *testing.T) {
-	t.Parallel()
-	p, err := ProfileByName("t0-decider")
-	if err != nil {
-		t.Fatalf("ProfileByName(t0-decider): %v", err)
-	}
-	if p.DefaultModelID == "opus-5-5-1m" || p.DefaultModelID != "opus-5-5" {
-		t.Errorf("DefaultModelID = %q, want the non-1m opus-5-5 row", p.DefaultModelID)
-	}
-}
-
 // TestProfileByName_T0Hands_Defaults verifies the full-tools companion
-// profile: sonnet-5-5/medium, full tools (nil catalogue), 80k budget, refinery on
+// profile: sonnet-5-6/medium, full tools (nil catalogue), 80k budget, refinery on
 // (per-profile, not the global refinery_enabled flag).
 func TestProfileByName_T0Hands_Defaults(t *testing.T) {
 	t.Parallel()
@@ -114,8 +100,8 @@ func TestProfileByName_T0Hands_Defaults(t *testing.T) {
 	if p.DefaultEngine != "claude" {
 		t.Errorf("DefaultEngine = %q, want claude", p.DefaultEngine)
 	}
-	if p.DefaultModelID != "sonnet-5-5" {
-		t.Errorf("DefaultModelID = %q, want sonnet-5-5", p.DefaultModelID)
+	if p.DefaultModelID != "sonnet-5-6" {
+		t.Errorf("DefaultModelID = %q, want sonnet-5-6", p.DefaultModelID)
 	}
 	if p.DefaultEffort != "medium" {
 		t.Errorf("DefaultEffort = %q, want medium", p.DefaultEffort)

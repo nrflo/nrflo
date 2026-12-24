@@ -9,8 +9,8 @@ import (
 )
 
 // applyCompactionPlan replaces msgs[plan.KeepPrefixMsgs:len(msgs)-plan.KeepSuffixMsgs]
-// with a single digest message, keeping the pinned prefix and the recent
-// window byte-identical — unlike maybeCompactInLoop/maybeCompact (which
+// with a single digest message, keeping the pinned prefix byte-identical and
+// the recent window intact minus its thinking blocks (stripThinking) — unlike maybeCompactInLoop/maybeCompact (which
 // replace the whole history), this is the selective applier a ContextWatcher
 // plan drives. Failure (or an empty/degenerate range) is non-fatal: the loop
 // proceeds on the uncompacted history.
@@ -66,7 +66,7 @@ func applyCompactionPlan(ctx context.Context, cfg Config, msgs []provider.Messag
 		Role:    digestRole,
 		Content: []provider.ContentBlock{{Type: "text", Text: digestText}},
 	})
-	out = append(out, msgs[end:]...)
+	out = append(out, stripThinking(msgs[end:])...)
 
 	if cfg.Sink != nil {
 		cfg.Sink.TrackMessage(fmt.Sprintf(

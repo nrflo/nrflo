@@ -16,11 +16,11 @@ func TestApplyForProject_GrantsDelegationTools(t *testing.T) {
 	seedProjectAndWorkflow(t, pool, "grant", "feature", "ticket")
 
 	roles := map[string]string{
-		"setup-analyzer": "sonnet-5-5",
-		"test-writer":    "opus-5-5",
-		"implementor":    "opus-5-5",
-		"qa-verifier":    "opus-5-5",
-		"doc-updater":    "sonnet-5-5",
+		"setup-analyzer": "sonnet-5-6",
+		"test-writer":    "opus-5-6",
+		"implementor":    "opus-5-6",
+		"qa-verifier":    "opus-5-6",
+		"doc-updater":    "sonnet-5-6",
 	}
 	for defID, model := range roles {
 		seedTieringDef(t, pool, tieringDefSeed{projectID: "grant", workflowID: "feature", defID: defID, model: model})
@@ -102,7 +102,7 @@ func TestApplyForProject_GrantedButStaleModel(t *testing.T) {
 	seedProjectAndWorkflow(t, pool, "stale", "feature", "ticket")
 	seedTieringDef(t, pool, tieringDefSeed{
 		projectID: "stale", workflowID: "feature", defID: "implementor",
-		model: "opus-5-5", tools: "delegate,get_delegation",
+		model: "opus-5-6", tools: "delegate,get_delegation",
 	})
 
 	result, err := svc.ApplyForProject(types.TieringApplyConfirmation{ProjectID: "stale", ConfirmAll: true})

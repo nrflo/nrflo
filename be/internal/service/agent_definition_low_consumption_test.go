@@ -9,8 +9,8 @@ import (
 
 // lcValidModels is the set of low_consumption_model values accepted by validation.
 var lcValidModels = []string{
-	"fable-5", "opus-4-6", "opus-4-6-1m", "opus-4-7", "opus-4-7-1m", "sonnet-5", "haiku-5-5",
-	"gpt-5.6-luna", "gpt-6-luna", "gpt-6-sol",
+	"fable-5", "opus-4-6", "opus-4-6-1m", "opus-4-7", "sonnet-5", "haiku-5-5",
+	"gpt-5.6-luna", "gpt-6-luna", "gpt-6.2-sol",
 }
 
 // lcInvalidModels is a set of values that must be rejected by validation.

@@ -112,8 +112,8 @@ func TestChatT0Decider_ExposesExactCatalogue_FSToolsStructurallyAbsent(t *testin
 	if spec.NativeToolPolicy != NativeToolPolicyNone {
 		t.Errorf("spec.NativeToolPolicy = %q, want %q", spec.NativeToolPolicy, NativeToolPolicyNone)
 	}
-	if spec.MaxContext != 200000 {
-		t.Errorf("spec.MaxContext = %d, want 200000 (opus-4-8 CLIContext)", spec.MaxContext)
+	if spec.MaxContext != 1000000 {
+		t.Errorf("spec.MaxContext = %d, want 1000000 (opus-5-6 CLIContext)", spec.MaxContext)
 	}
 	if spec.ContextBudgetTokens != 30000 {
 		t.Errorf("spec.ContextBudgetTokens = %d, want 30000", spec.ContextBudgetTokens)

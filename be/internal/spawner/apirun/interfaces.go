@@ -79,8 +79,8 @@ type WatcherState struct {
 }
 
 // CompactionPlan is a selective-GC decision returned by ContextWatcher.PlanGC:
-// the applier keeps msgs[:KeepPrefixMsgs] and msgs[len(msgs)-KeepSuffixMsgs:]
-// byte-identical and replaces everything between them with a single digest
+// the applier keeps msgs[:KeepPrefixMsgs] byte-identical and
+// msgs[len(msgs)-KeepSuffixMsgs:] minus thinking blocks, and replaces everything between them with a single digest
 // message carrying ReferenceDigest — pointers back to the evicted content.
 type CompactionPlan struct {
 	KeepPrefixMsgs  int

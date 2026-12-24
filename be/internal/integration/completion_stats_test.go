@@ -193,7 +193,7 @@ func TestCompletedWorkflowDuration(t *testing.T) {
 
 // TestCompletedWorkflowStats_PerModelContext verifies that total_tokens_used uses
 // the per-model CLI context from models instead of the hardcoded 200000 default.
-// opus-4-7-1m has cli_context=1000000; two sessions at context_left=50 each
+// opus-4-6-1m has cli_context=1000000; two sessions at context_left=50 each
 // should yield 1000000 * (100-50)/100 * 2 = 1_000_000.
 func TestCompletedWorkflowStats_PerModelContext(t *testing.T) {
 	env := NewTestEnv(t)
@@ -204,9 +204,9 @@ func TestCompletedWorkflowStats_PerModelContext(t *testing.T) {
 	wfiID := env.GetWorkflowInstanceID(t, "CS-6", "test")
 
 	insertSessionWithContextLeft(t, env, "cs6-sess-1", "CS-6", wfiID,
-		"analyzer", "setup-analyzer", "opus-4-7-1m", "completed", "pass", 50)
+		"analyzer", "setup-analyzer", "opus-4-6-1m", "completed", "pass", 50)
 	insertSessionWithContextLeft(t, env, "cs6-sess-2", "CS-6", wfiID,
-		"builder", "implementor", "opus-4-7-1m", "completed", "pass", 50)
+		"builder", "implementor", "opus-4-6-1m", "completed", "pass", 50)
 
 	wfiRepo := repo.NewWorkflowInstanceRepo(env.Pool, clock.Real())
 	if err := wfiRepo.UpdateStatus(wfiID, model.WorkflowInstanceCompleted); err != nil {

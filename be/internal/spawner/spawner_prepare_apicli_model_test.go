@@ -2,7 +2,7 @@ package spawner
 
 // Tests for the api-via-cli hybrid's CLI model-string selection. The Claude CLI
 // picks its context window from the model string passed to --model (bare
-// "claude-opus-4-8" opens 200k, the "[1m]" suffix opens 1M), not from
+// "claude-opus-4-6" opens 200k, the "[1m]" suffix opens 1M), not from
 // proc.maxContext — so prepareAPIViaCLISpawn must encode the API window in the
 // string when it exceeds the bare CLI window.
 
@@ -73,10 +73,10 @@ func TestPrepareSpawn_APIViaCLI_ModelStringSelectsContext(t *testing.T) {
 		want string
 	}{
 		{
-			// opus-4-8-shaped: API 1M > CLI 200k, bare strings → suffix required.
+			// opus-4-6-shaped: API 1M > CLI 200k, bare strings → suffix required.
 			name: "opus_1m_over_200k_gets_suffix",
-			cfg:  ModelConfig{Provider: "anthropic", APIModel: "claude-opus-4-8", APIContext: 1_000_000, CLIModel: "claude-opus-4-8", CLIContext: 200000},
-			want: "claude-opus-4-8[1m]",
+			cfg:  ModelConfig{Provider: "anthropic", APIModel: "claude-opus-4-6", APIContext: 1_000_000, CLIModel: "claude-opus-4-6", CLIContext: 200000},
+			want: "claude-opus-4-6[1m]",
 		},
 		{
 			// sonnet-5-shaped: API 1M, CLI already 1M → bare string opens 1M natively.
@@ -87,8 +87,8 @@ func TestPrepareSpawn_APIViaCLI_ModelStringSelectsContext(t *testing.T) {
 		{
 			// Already-suffixed APIModel (opus-*-1m rows) must not be double-suffixed.
 			name: "already_suffixed_not_doubled",
-			cfg:  ModelConfig{Provider: "anthropic", APIModel: "claude-opus-4-8[1m]", APIContext: 1_000_000, CLIModel: "claude-opus-4-8", CLIContext: 200000},
-			want: "claude-opus-4-8[1m]",
+			cfg:  ModelConfig{Provider: "anthropic", APIModel: "claude-opus-4-6[1m]", APIContext: 1_000_000, CLIModel: "claude-opus-4-6", CLIContext: 200000},
+			want: "claude-opus-4-6[1m]",
 		},
 	}
 	for _, tc := range tests {

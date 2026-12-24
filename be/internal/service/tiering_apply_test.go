@@ -34,8 +34,8 @@ func TestApplyForProject_Idempotent(t *testing.T) {
 	t.Parallel()
 	svc, pool := setupTieringApplyTestEnv(t)
 	seedProjectAndWorkflow(t, pool, "idem", "feature", "ticket")
-	seedTieringDef(t, pool, tieringDefSeed{projectID: "idem", workflowID: "feature", defID: "implementor", model: "opus-5-5"})
-	seedTieringDef(t, pool, tieringDefSeed{projectID: "idem", workflowID: "feature", defID: "doc-updater", model: "sonnet-5-5"})
+	seedTieringDef(t, pool, tieringDefSeed{projectID: "idem", workflowID: "feature", defID: "implementor", model: "opus-5-6"})
+	seedTieringDef(t, pool, tieringDefSeed{projectID: "idem", workflowID: "feature", defID: "doc-updater", model: "sonnet-5-6"})
 
 	confirmation := types.TieringApplyConfirmation{ProjectID: "idem", ConfirmAll: true}
 
@@ -90,9 +90,9 @@ func TestApplyForProject_SkipsCustomizedConsultantHotfixNonStatic(t *testing.T) 
 	seedProjectAndWorkflow(t, pool, "skip", "hotfix", "ticket")
 
 	seedTieringDef(t, pool, tieringDefSeed{projectID: "skip", workflowID: "refactor", defID: "implementor", model: "fable-5"})
-	seedTieringDef(t, pool, tieringDefSeed{projectID: "skip", workflowID: "feature", defID: "qa-verifier", model: "opus-5-5", consultant: true})
-	seedTieringDef(t, pool, tieringDefSeed{projectID: "skip", workflowID: "hotfix", defID: "implementor", model: "opus-5-5"})
-	seedTieringDef(t, pool, tieringDefSeed{projectID: "skip", workflowID: "feature", defID: "implement-fanout", model: "opus-5-5", nodeRole: "planner"})
+	seedTieringDef(t, pool, tieringDefSeed{projectID: "skip", workflowID: "feature", defID: "qa-verifier", model: "opus-5-6", consultant: true})
+	seedTieringDef(t, pool, tieringDefSeed{projectID: "skip", workflowID: "hotfix", defID: "implementor", model: "opus-5-6"})
+	seedTieringDef(t, pool, tieringDefSeed{projectID: "skip", workflowID: "feature", defID: "implement-fanout", model: "opus-5-6", nodeRole: "planner"})
 
 	result, err := svc.ApplyForProject(types.TieringApplyConfirmation{ProjectID: "skip", ConfirmAll: true})
 	if err != nil {
@@ -103,9 +103,9 @@ func TestApplyForProject_SkipsCustomizedConsultantHotfixNonStatic(t *testing.T) 
 		workflowID, defID, wantOutcome, origModel string
 	}{
 		{"refactor", "implementor", "skipped-customized", "fable-5"},
-		{"feature", "qa-verifier", "skipped-consultant", "opus-5-5"},
-		{"hotfix", "implementor", "skipped-hotfix", "opus-5-5"},
-		{"feature", "implement-fanout", "skipped-non-static", "opus-5-5"},
+		{"feature", "qa-verifier", "skipped-consultant", "opus-5-6"},
+		{"hotfix", "implementor", "skipped-hotfix", "opus-5-6"},
+		{"feature", "implement-fanout", "skipped-non-static", "opus-5-6"},
 	}
 	for _, c := range cases {
 		outcome := findApplyOutcome(t, result, c.workflowID, c.defID)
@@ -132,8 +132,8 @@ func TestApplyForProject_UnconfirmedDefSkipped(t *testing.T) {
 	t.Parallel()
 	svc, pool := setupTieringApplyTestEnv(t)
 	seedProjectAndWorkflow(t, pool, "unconf", "feature", "ticket")
-	seedTieringDef(t, pool, tieringDefSeed{projectID: "unconf", workflowID: "feature", defID: "implementor", model: "opus-5-5"})
-	seedTieringDef(t, pool, tieringDefSeed{projectID: "unconf", workflowID: "feature", defID: "doc-updater", model: "sonnet-5-5"})
+	seedTieringDef(t, pool, tieringDefSeed{projectID: "unconf", workflowID: "feature", defID: "implementor", model: "opus-5-6"})
+	seedTieringDef(t, pool, tieringDefSeed{projectID: "unconf", workflowID: "feature", defID: "doc-updater", model: "sonnet-5-6"})
 
 	result, err := svc.ApplyForProject(types.TieringApplyConfirmation{
 		ProjectID: "unconf",
@@ -152,8 +152,8 @@ func TestApplyForProject_UnconfirmedDefSkipped(t *testing.T) {
 		t.Errorf("unconfirmed doc-updater outcome = %q, want skipped-unconfirmed", docOutcome.Outcome)
 	}
 	model, _, _, _ := getAgentDefFields(t, pool, "unconf", "feature", "doc-updater")
-	if model != "sonnet-5-5" {
-		t.Errorf("unconfirmed doc-updater model = %q, want unchanged sonnet-5-5", model)
+	if model != "sonnet-5-6" {
+		t.Errorf("unconfirmed doc-updater model = %q, want unchanged sonnet-5-6", model)
 	}
 }
 
@@ -166,11 +166,11 @@ func TestApplyForProject_WorkerTemplateAssignment(t *testing.T) {
 	seedProjectAndWorkflow(t, pool, "tmpl", "feature", "ticket")
 
 	roles := map[string]string{
-		"setup-analyzer": "sonnet-5-5",
-		"test-writer":    "opus-5-5",
-		"implementor":    "opus-5-5",
-		"qa-verifier":    "opus-5-5",
-		"doc-updater":    "sonnet-5-5",
+		"setup-analyzer": "sonnet-5-6",
+		"test-writer":    "opus-5-6",
+		"implementor":    "opus-5-6",
+		"qa-verifier":    "opus-5-6",
+		"doc-updater":    "sonnet-5-6",
 	}
 	for defID, model := range roles {
 		seedTieringDef(t, pool, tieringDefSeed{projectID: "tmpl", workflowID: "feature", defID: defID, model: model})

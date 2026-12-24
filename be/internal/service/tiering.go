@@ -55,27 +55,27 @@ func grantDelegationTools(existing string) (csv string, changed bool) {
 // and new-project seeding (project_seed.go).
 var TierMap = map[string]TierTarget{
 	"setup-analyzer": {
-		Role: "setup-analyzer", OriginalSeedModel: "sonnet-5-5",
+		Role: "setup-analyzer", OriginalSeedModel: "sonnet-5-6",
 		Tier:             2,
 		SystemTemplateID: "tier-t2-extractor", IsWorker: true, GrantsDelegation: true,
 	},
 	"test-writer": {
-		Role: "test-writer", OriginalSeedModel: "opus-5-5",
+		Role: "test-writer", OriginalSeedModel: "opus-5-6",
 		Tier:             3,
 		SystemTemplateID: "tier-t1-executor", IsWorker: true, GrantsDelegation: true,
 	},
 	"implementor": {
-		Role: "implementor", OriginalSeedModel: "opus-5-5",
+		Role: "implementor", OriginalSeedModel: "opus-5-6",
 		Tier:             3,
 		SystemTemplateID: "tier-t1-executor", IsWorker: true, GrantsDelegation: true,
 	},
 	"qa-verifier": {
-		Role: "qa-verifier", OriginalSeedModel: "opus-5-5",
+		Role: "qa-verifier", OriginalSeedModel: "opus-5-6",
 		Tier:             2,
 		SystemTemplateID: "tier-t2-extractor", IsWorker: true,
 	},
 	"doc-updater": {
-		Role: "doc-updater", OriginalSeedModel: "sonnet-5-5",
+		Role: "doc-updater", OriginalSeedModel: "sonnet-5-6",
 		Tier:             1,
 		SystemTemplateID: "tier-t1-executor", IsWorker: true,
 	},

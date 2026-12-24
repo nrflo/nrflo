@@ -109,7 +109,7 @@ func (c *Conversation) summarize(ctx context.Context, msgs []provider.Message) (
 func summarizeHistory(ctx context.Context, cfg Config, msgs []provider.Message) (string, error) {
 	req := provider.Request{
 		System: compactSystem,
-		Messages: append(append([]provider.Message{}, msgs...), provider.Message{
+		Messages: append(stripThinking(msgs), provider.Message{
 			Role:    "user",
 			Content: []provider.ContentBlock{{Type: "text", Text: "Summarize the conversation above now."}},
 		}),

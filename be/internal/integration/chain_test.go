@@ -898,7 +898,7 @@ func TestChainItemTokensUsed_WithCompletedWorkflow(t *testing.T) {
 	insertSessionWithContextLeft(t, env, "sess-tka-1", "TK-A", wfiA,
 		"analyzer", "setup-analyzer", "claude:sonnet-5", "completed", "pass", 60)
 	insertSessionWithContextLeft(t, env, "sess-tka-2", "TK-A", wfiA,
-		"builder", "implementor", "claude:opus-4-7", "completed", "pass", 40)
+		"builder", "implementor", "claude:opus-4-6", "completed", "pass", 40)
 
 	// TK-B: 1 agent with context_left 75
 	wfiB := "wfi-tkb-001"
@@ -936,7 +936,7 @@ func TestChainItemTokensUsed_WithCompletedWorkflow(t *testing.T) {
 		t.Fatalf("expected 2 items, got %d", len(retrieved.Items))
 	}
 
-	// Verify token calculations (per-model cli_context: sonnet-5=1000000, opus-4-7=200000)
+	// Verify token calculations (per-model cli_context: sonnet-5=1000000, opus-4-6=200000)
 	// TK-A: 1000000*(100-60)/100 + 200000*(100-40)/100 = 400000 + 120000 = 520000
 	// TK-B: 1000000*(100-75)/100 = 250000
 	expectedTokens := map[string]int64{

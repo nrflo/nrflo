@@ -34,19 +34,19 @@ func TestChainItemTokensUsed_PerModelContext(t *testing.T) {
 	}
 
 	// PM-A: two sessions with PREFIXED model ids, exactly as the spawner writes them.
-	//   sess-pma-1: claude:opus-4-7-1m, cli mode, context_left=80
+	//   sess-pma-1: claude:opus-4-6-1m, cli mode, context_left=80
 	//     → cli_context 1000000 * (100-80)/100 = 200000
 	//       (a bare-id join would miss the prefixed row and fall back to 200000*20/100=40000)
-	//   sess-pma-2: claude:opus-4-7, api mode, context_left=50
+	//   sess-pma-2: claude:opus-4-6, api mode, context_left=50
 	//     → api_context 1000000 * (100-50)/100 = 500000
-	//       (opus-4-7 cli_context is only 200000, so this also proves per-mode selection)
+	//       (opus-4-6 cli_context is only 200000, so this also proves per-mode selection)
 	// Total PM-A = 700000
 	wfiA := "wfi-pma-001"
 	env.InitWorkflowWithID(t, "PM-A", wfiA)
 	insertSessionWithContextLeft(t, env, "sess-pma-1", "PM-A", wfiA,
-		"analyzer", "setup-analyzer", "claude:opus-4-7-1m", "completed", "pass", 80)
+		"analyzer", "setup-analyzer", "claude:opus-4-6-1m", "completed", "pass", 80)
 	insertSessionWithContextLeft(t, env, "sess-pma-2", "PM-A", wfiA,
-		"builder", "implementor", "claude:opus-4-7", "completed", "pass", 50)
+		"builder", "implementor", "claude:opus-4-6", "completed", "pass", 50)
 	setSessionEffectiveMode(t, env, "sess-pma-2", "api")
 
 	// PM-B: one session whose model is unknown to the catalog → falls back to 200000.

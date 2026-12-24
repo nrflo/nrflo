@@ -17,21 +17,20 @@ func TestMigration167_CanonicalModels(t *testing.T) {
 	t.Cleanup(func() { pool.Close() })
 
 	want := map[string]string{
-		"fable-5-1":     "anthropic|claude-fable-5-1|claude-fable-5-1|1000000|1000000|claude-opus-5-5|",
-		"fable-5":       "anthropic|claude-fable-5|claude-fable-5|1000000|1000000|claude-opus-5-5|",
-		"opus-5-5":      "anthropic|claude-opus-5-5|claude-opus-5-5|200000|1000000||",
-		"opus-5-5-1m":   "anthropic|claude-opus-5-5[1m]|claude-opus-5-5[1m]|1000000|1000000|claude-opus-5-5|",
-		"opus-5":        "anthropic|claude-opus-5|claude-opus-5|200000|1000000||",
-		"opus-5-1m":     "anthropic|claude-opus-5[1m]|claude-opus-5[1m]|1000000|1000000|claude-opus-5|",
+		"fable-5-2":     "anthropic|claude-fable-5-2|claude-fable-5-2|1000000|1000000|claude-opus-5-6|",
+		"fable-5-1":     "anthropic|claude-fable-5-1|claude-fable-5-1|1000000|1000000|claude-opus-5-6|",
+		"fable-5":       "anthropic|claude-fable-5|claude-fable-5|1000000|1000000|claude-opus-5-6|",
+		"opus-5-6":      "anthropic|claude-opus-5-6|claude-opus-5-6|1000000|1000000|claude-opus-5-5|",
+		"opus-5-5":      "anthropic|claude-opus-5-5|claude-opus-5-5|1000000|1000000||",
+		"opus-5":        "anthropic|claude-opus-5|claude-opus-5|1000000|1000000||",
+		"sonnet-5-6":    "anthropic|claude-sonnet-5-6|claude-sonnet-5-6|1000000|1000000||",
 		"sonnet-5-5":    "anthropic|claude-sonnet-5-5|claude-sonnet-5-5|1000000|1000000||",
 		"sonnet-5":      "anthropic|claude-sonnet-5|claude-sonnet-5|1000000|1000000||",
 		"haiku-5-5":     "anthropic|claude-haiku-5-5|claude-haiku-5-5|1000000|1000000||",
 		"opus-4-6":      "anthropic|claude-opus-4-6|claude-opus-4-6|200000|1000000||",
 		"opus-4-6-1m":   "anthropic|claude-opus-4-6[1m]|claude-opus-4-6[1m]|1000000|1000000|claude-opus-4-6|",
-		"opus-4-7":      "anthropic|claude-opus-4-7|claude-opus-4-7|200000|1000000||",
-		"opus-4-7-1m":   "anthropic|claude-opus-4-7[1m]|claude-opus-4-7[1m]|1000000|1000000|claude-opus-4-7|",
-		"opus-4-8":      "anthropic|claude-opus-4-8|claude-opus-4-8|200000|1000000||",
-		"opus-4-8-1m":   "anthropic|claude-opus-4-8[1m]|claude-opus-4-8[1m]|1000000|1000000|claude-opus-4-8|",
+		"opus-4-7":      "anthropic|claude-opus-4-7|claude-opus-4-7|1000000|1000000||",
+		"opus-4-8":      "anthropic|claude-opus-4-8|claude-opus-4-8|1000000|1000000||",
 		"gpt-5.2":       "openai||gpt-5.2|200000|400000||medium",
 		"gpt-5.3-codex": "openai||gpt-5.3-codex|200000|400000||high",
 		"gpt-5.4":       "openai||gpt-5.4|200000|1050000||medium",
@@ -42,7 +41,10 @@ func TestMigration167_CanonicalModels(t *testing.T) {
 		"gpt-5.6-luna":  "openai|gpt-5.6-luna|gpt-5.6-luna|272000|1050000||medium",
 		"gpt-6-astra":   "openai|gpt-6-astra|gpt-6-astra|272000|1050000||low",
 		"gpt-6-sol":     "openai|gpt-6-sol|gpt-6-sol|272000|1050000||medium",
-		"gpt-6.1-sol":   "openai|gpt-6.1-sol|gpt-6.1-sol|272000|1050000||low",
+		"gpt-6.1-sol":   "openai|gpt-6.1-sol|gpt-6.1-sol|500000|1050000||low",
+		"gpt-6.1-terra": "openai|gpt-6.1-terra|gpt-6.1-terra|500000|1050000||low",
+		"gpt-6.2-sol":   "openai|gpt-6.2-sol|gpt-6.2-sol|500000|1050000||low",
+		"gpt-6.3-astra": "openai|gpt-6.3-astra|gpt-6.3-astra|272000|1050000||low",
 		"gpt-6-luna":    "openai|gpt-6-luna|gpt-6-luna|272000|1050000||medium",
 		"glm-5.3-flash": "openrouter||z-ai/glm-5.3-flash|1048576|1048576||high",
 	}
@@ -134,7 +136,7 @@ func TestMigration167_CustomMergeAndReferenceRewrite(t *testing.T) {
 		t.Errorf("custom collision overwrote canonical row: model=%q effort=%q", collisionModel, collisionEffort)
 	}
 
-	assertDefinitionRewrite(t, sqlDB, "def-inherit", "gpt-6-sol", "high", "gpt-6-luna")
+	assertDefinitionRewrite(t, sqlDB, "def-inherit", "gpt-6.2-sol", "high", "gpt-6-luna")
 	assertDefinitionRewrite(t, sqlDB, "def-override", "gpt-5.4", "xhigh", "")
 	assertScalar(t, sqlDB, `SELECT model FROM system_agent_definitions WHERE id = 'sys-rewrite'`, "gpt-5.3-codex")
 	assertScalar(t, sqlDB, `SELECT reasoning_effort FROM system_agent_definitions WHERE id = 'sys-rewrite'`, "medium")
